@@ -568,6 +568,33 @@ TEST_CASE("AnalyticFunction")
   }
 }
 
+TEST_CASE("AnalyticFunction - matrix component")
+{
+  for(Index rows : {2,3})
+  {
+    Index cols = rows == 2 ? 3 : 2;
+    MatrixVar A(rows,cols);
+    IntervalMatrix x(rows,cols);
+
+    for(Index j = 0 ; j < cols ; j++)
+      for(Index i = 0 ; i < rows ; i++)
+        x(i,j) = Interval(0,2.*(i+j*rows+1));
+
+    for(Index j = 0 ; j < cols ; j++)
+      for(Index i = 0 ; i < rows ; i++)
+      {
+        AnalyticFunction f({A}, A(i,j));
+        auto d = IntervalMatrix::zero(1,x.size());
+        d(0,i+j*rows) = 1.;
+
+        CHECK(f.eval(EvalMode::NATURAL,x) == x(i,j));
+        CHECK(f.eval(EvalMode::CENTERED,x) == x(i,j));
+        CHECK(f.eval(x) == x(i,j));
+        REQUIRE(f.diff(x) == d);
+      }
+  }
+}
+
 TEST_CASE("AnalyticFunction - invalid matrix input shape")
 {
   MatrixVar m(2,3);

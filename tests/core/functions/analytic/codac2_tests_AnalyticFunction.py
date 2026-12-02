@@ -45,6 +45,26 @@ class TestAnalyticFunction(unittest.TestCase):
     self.assertTrue(result.da.cols() == 1)
     self.assertTrue(result.def_domain)
 
+  def test_matrix_component(self):
+    for rows, cols in [(2,3),(3,2)]:
+      A = MatrixVar(rows,cols)
+      x = IntervalMatrix(rows,cols)
+
+      for j in range(cols):
+        for i in range(rows):
+          x[i,j] = Interval(0,2.*(i+j*rows+1))
+
+      for j in range(cols):
+        for i in range(rows):
+          f = AnalyticFunction([A], A(i,j))
+          d = IntervalMatrix.zero(1,x.size())
+          d[0,i+j*rows] = 1.
+
+          self.assertTrue(f.eval(EvalMode.NATURAL,x) == x(i,j))
+          self.assertTrue(f.eval(EvalMode.CENTERED,x) == x(i,j))
+          self.assertTrue(f.eval(x) == x(i,j))
+          self.assertTrue(f.diff(x) == d)
+
   def test_AnalyticFunction(self):
 
     def invalid_function():
