@@ -57,7 +57,7 @@ namespace codac2
     return {
       fwd(x1.a, x2.a),
       x1.def_domain && x2.def_domain
-      && !(x1.a.contains(0.) && x2.a.contains(0.)) // def domain of the derivative of atan2
+      && !(x1.a.contains(0.) && x2.a.lb()<=0.0) // def domain of the derivative of atan2
     };
   }
 
@@ -71,14 +71,14 @@ namespace codac2
 
     IntervalMatrix d(1,x1.da.cols());
     for(Index i = 0 ; i < d.size() ; i++)
-      d(0,i) = (-x1.a*x2.da(0,i)/(sqr(x2.a)+sqr(x1.a)))+(x2.a*x1.da(0,i)/(sqr(x2.a)+sqr(x1.a)));
+      d(0,i) = (-x1.a*x2.da(0,i)+x2.a*x1.da(0,i))/(sqr(x2.a)+sqr(x1.a));
 
     return {
       fwd(x1.m, x2.m),
       fwd(x1.a, x2.a),
       d,
       x1.def_domain && x2.def_domain
-      && !(x1.a.contains(0.) && x2.a.contains(0.)) // def domain of the derivative of atan2
+      && !(x1.a.contains(0.) && x2.a.lb()<=0.) // def domain of the derivative of atan2
     };
   }
 
