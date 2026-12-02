@@ -65,6 +65,24 @@ class TestAnalyticFunction(unittest.TestCase):
           self.assertTrue(f.eval(x) == x(i,j))
           self.assertTrue(f.diff(x) == d)
 
+  def test_chi(self):
+    x, y = ScalarVar(), ScalarVar()
+    f = AnalyticFunction([x], chi(x,0.,1.))
+
+    self.assertTrue(f.eval(EvalMode.NATURAL,Interval(-1,1)) == Interval(0,1))
+    self.assertTrue(f.eval(Interval(-1,1)) == Interval(0,1))
+    self.assertTrue(f.eval(Interval(0,1)) == Interval(0,1))
+    self.assertFalse(f.eval_analytic(Interval(0,1)).def_domain)
+    self.assertTrue(f.eval(EvalMode.CENTERED,Interval(-1,0)) == 0.)
+    self.assertTrue(f.eval(EvalMode.CENTERED,Interval(1,2)) == 1.)
+
+    # Only the active branch must have a valid derivative.
+    g = AnalyticFunction([x,y], chi(x,y,sign(y)))
+    self.assertTrue(g.eval_analytic(Interval(-1,0),Interval(-2,1)).def_domain)
+    self.assertFalse(g.eval_analytic(Interval(1,2),Interval(-2,1)).def_domain)
+    self.assertTrue(g.eval(Interval(-1,0),Interval(-2,1)) == Interval(-2,1))
+    self.assertTrue(g.eval(Interval(1,2),Interval(-2,1)) == Interval(-1,1))
+
   def test_AnalyticFunction(self):
 
     def invalid_function():

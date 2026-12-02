@@ -49,11 +49,12 @@ namespace codac2
     template<typename T>
     static inline T fwd_natural(const ScalarType& x1, const T& x2, const T& x3)
     {
+      // A change of branch may introduce a discontinuity.
       return {
         fwd(x1.a,x2.a,x3.a),
         x1.def_domain
-          && ((x1.a.lb()>0.0)  ? x2.def_domain : true)
-          && ((x1.a.ub()<=0.0) ? x3.def_domain : true)
+          && ((x1.a.ub() <= 0. && x2.def_domain)
+            || (x1.a.lb() > 0. && x3.def_domain))
       };
     }
 
@@ -70,8 +71,8 @@ namespace codac2
         fwd(x1.a,x2.a,x3.a),
         (x1.a.lb()>0 ? x3.da : ((x1.a.ub()<=0) ? x2.da : (x2.da | x3.da))),
         x1.def_domain
-          && ((x1.a.lb()>0.0)  ? x2.def_domain : true)
-          && ((x1.a.ub()<=0.0) ? x3.def_domain : true)
+          && ((x1.a.ub() <= 0. && x2.def_domain)
+            || (x1.a.lb() > 0. && x3.def_domain))
       };
     }
 

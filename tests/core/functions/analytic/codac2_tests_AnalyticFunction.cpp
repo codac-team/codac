@@ -59,6 +59,31 @@ TEST_CASE("AnalyticFunction - eval_analytic")
   }
 }
 
+TEST_CASE("AnalyticFunction - chi")
+{
+  ScalarVar x, y;
+  AnalyticFunction f({x}, chi(x,0.,1.));
+
+  CHECK(f.eval(EvalMode::NATURAL,Interval(-1,1)) == Interval(0,1));
+  CHECK(f.eval(Interval(-1,1)) == Interval(0,1));
+  CHECK(f.eval(Interval(0,1)) == Interval(0,1));
+  CHECK_FALSE(f.eval_analytic(Interval(0,1)).def_domain);
+  CHECK(f.eval(EvalMode::CENTERED,Interval(-1,0)) == 0.);
+  CHECK(f.eval(EvalMode::CENTERED,Interval(1,2)) == 1.);
+
+  // Only the active branch must have a valid derivative.
+  AnalyticFunction g({x,y}, chi(x,y,sign(y)));
+  CHECK(g.eval_analytic(Interval(-1,0),Interval(-2,1)).def_domain);
+  CHECK_FALSE(g.eval_analytic(Interval(1,2),Interval(-2,1)).def_domain);
+  CHECK(g.eval(Interval(-1,0),Interval(-2,1)) == Interval(-2,1));
+  CHECK(g.eval(Interval(1,2),Interval(-2,1)) == Interval(-1,1));
+
+  ScalarType a(Interval(-2,1),true), b(Interval(-1,1),false);
+  CHECK(ChiOp::fwd_natural(ScalarType(Interval(-1,0),true),a,b).def_domain);
+  CHECK_FALSE(ChiOp::fwd_natural(ScalarType(Interval(1,2),true),a,b).def_domain);
+  CHECK_FALSE(ChiOp::fwd_natural(ScalarType(Interval(0,1),true),a,a).def_domain);
+}
+
 TEST_CASE("AnalyticFunction")
 {
   std::array<EvalMode,3> modes {
