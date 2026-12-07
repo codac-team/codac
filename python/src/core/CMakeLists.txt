@@ -69,7 +69,10 @@
     functions/analytic/codac2_py_analytic_variables.cpp
     functions/analytic/codac2_py_AnalyticFunction.h
     functions/analytic/codac2_py_AnalyticExprWrapper.h
-
+   
+    functions/diffinclusions/codac2_py_DiffInclusion.h
+    functions/diffinclusions/codac2_py_DI_Integration.h
+  
     geometry/codac2_py_ConvexPolygon.cpp
     geometry/codac2_py_geometry.cpp
     geometry/codac2_py_Polygon.cpp
@@ -150,6 +153,7 @@
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/extensions/sympy/
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/functions/
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/functions/analytic/
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/functions/diffinclusions/
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/graphics/
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/matrices/
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/paver/
@@ -163,9 +167,9 @@
     PRIVATE ${PROJECT_NAME}-core ${PROJECT_NAME}-sympy ${LIBS} Ibex::ibex
   )
 
-  # Copy the generated library in the package folder
-  add_custom_command(TARGET _core POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:_core>" "${PYTHON_PACKAGE_DIR}/${PYTHON_PACKAGE_NAME}"
+  set_target_properties(_core PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY "${PYTHON_PACKAGE_DIR}/${PYTHON_PACKAGE_NAME}"
+    RUNTIME_OUTPUT_DIRECTORY "${PYTHON_PACKAGE_DIR}/${PYTHON_PACKAGE_NAME}"
   )
 
   # ex: from codac import core

@@ -93,6 +93,18 @@ namespace codac2
         return eval(x...).mid();
       }
 
+
+      /**
+       * \brief Evaluates the analytic expression and its interval derivatives in a single pass.
+       * \return Analytic value containing the midpoint image (m), natural enclosure (a), interval Jacobian (da), and derivative domain validity (def_domain).
+       */
+      template<typename... Args>
+      T eval_analytic(const Args&... x) const
+      {
+        check_valid_inputs(x...);
+        return eval_<false>(x...);
+      }
+
       template<typename... Args>
       typename T::Domain eval(const EvalMode& m, const Args&... x) const
       {
@@ -197,6 +209,12 @@ namespace codac2
       template<typename... Args>
       auto tube_eval(const SlicedTube<Args>&... x) const
       {
+        return tube_eval(EvalMode::DEFAULT,x...);
+      }
+
+      template<typename... Args>
+      auto tube_eval(const EvalMode& m, const SlicedTube<Args>&... x) const
+      {
         auto tdomain = std::get<0>(std::tie(x...)).tdomain();
 
         SlicedTube<typename T::Domain> y(
@@ -204,7 +222,7 @@ namespace codac2
         );
 
         for(auto it = tdomain->begin() ; it != tdomain->end() ; it++)
-          y.slice(it)->codomain() = this->eval(x.slice(it)->codomain()...);
+          y.slice(it)->codomain() = this->eval(m,x.slice(it)->codomain()...);
 
         return y;
       }
@@ -291,6 +309,12 @@ namespace codac2
         assert_release(size_of(x) == this->args()[i]->size() && "provided arguments do not match function inputs");
 
         using D_TYPE = typename ExprType<D>::Type;
+        if constexpr(std::is_same_v<D_TYPE,MatrixType>)
+        {
+          const auto var = std::dynamic_pointer_cast<MatrixVar>(this->args()[i]);
+          assert_release(var && x.rows() == var->rows() && x.cols() == var->cols()
+            && "invalid input matrix dimensions");
+        }
 
         IntervalMatrix d = IntervalMatrix::zero(size_of(x), this->args().total_size());
         

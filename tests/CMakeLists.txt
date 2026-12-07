@@ -48,6 +48,7 @@ list(APPEND SRC_TESTS # listing files without extension
   ../doc/manual/manual/contractors/geometric/src
   ../doc/manual/manual/contractors/analytic/src
   ../doc/manual/manual/contractors/set/src
+  ../doc/manual/manual/contractors/dynamic/src
 
   core/domains/codac2_tests_BoolInterval
   core/domains/ellipsoid/codac2_tests_Ellipsoid
@@ -69,6 +70,7 @@ list(APPEND SRC_TESTS # listing files without extension
 
   core/functions/analytic/codac2_tests_AnalyticFunction
   ../doc/manual/manual/functions/analytic/src
+  ../doc/manual/manual/functions/differentialinclusions/src
 
   core/geometry/codac2_tests_ConvexPolygon
   core/geometry/codac2_tests_geometry
@@ -90,6 +92,8 @@ list(APPEND SRC_TESTS # listing files without extension
   ../doc/manual/manual/linear/src
 
   core/operators/codac2_tests_operators
+
+  core/diffinclusions/codac2_tests_DiffInclusion
 
   core/peibos/codac2_tests_peibos
 

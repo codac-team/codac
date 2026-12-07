@@ -3,7 +3,7 @@
 Analytic inclusion functions
 ============================
 
-  Main authors: `Simon Rohou <https://www.simon-rohou.fr/research/>`_, `Damien Massé <https://lab-sticc.univ-brest.fr/~dmasse/>`_
+  Main authors: `Simon Rohou <https://www.simon-rohou.fr>`_, `Damien Massé <https://lab-sticc.univ-brest.fr/~dmasse/>`_
 
 The ``AnalyticFunction`` class allows to build analytic inclusion functions and evaluate them using interval analysis.
 
@@ -317,6 +317,40 @@ The ``.diff()`` method can be used in the same way as the ``.eval()`` method.
       :start-after: [7-beg]
       :end-before: [7-end]
       :dedent: 0
+
+
+Full analytic evaluation
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+The ``.eval_analytic()`` method provides the midpoint evaluation, natural interval enclosure, interval Jacobian, and derivative-domain validity in a single call.
+
+.. tabs::
+
+  .. group-tab:: Python
+
+    .. literalinclude:: src.py
+      :language: py
+      :start-after: [10-beg]
+      :end-before: [10-end]
+      :dedent: 4
+
+  .. group-tab:: C++
+
+    .. literalinclude:: src.cpp
+      :language: c++
+      :start-after: [10-beg]
+      :end-before: [10-end]
+      :dedent: 4
+
+  .. group-tab:: Matlab
+
+    .. literalinclude:: src.m
+      :language: matlab
+      :start-after: [10-beg]
+      :end-before: [10-end]
+      :dedent: 0
+
+Unlike the default ``.eval()``, ``.eval_analytic().a`` is the natural interval enclosure without intersection with the centered-form evaluation.
 
 
 Symbolic manipulations with SymPy
