@@ -111,7 +111,7 @@ If you simply want to use the latest Codac release in Python, you can download t
    .. code-block:: bash
       
       cd $HOME/codac/build/python/python_package
-      python setup.py develop --user
+      python3 setup.py develop --user
 
    And update your configuration file (for instance, ``$HOME/.bashrc`` on Linux systems) with:
 
