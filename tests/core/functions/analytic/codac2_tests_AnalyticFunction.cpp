@@ -10,6 +10,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
 #include <codac2_AnalyticFunction.h>
+#include <codac2_CtcInverse.h>
+#include <cmath>
 #include <codac2_Approx.h>
 #include <codac2_math.h>
 
@@ -628,4 +630,62 @@ TEST_CASE("AnalyticFunction - invalid matrix input shape")
 
   // Same number of coefficients, different matrix shape.
   CHECK_THROWS_AS(f.eval(EvalMode::NATURAL,x), std::invalid_argument);
+}
+
+TEST_CASE("Inverse hyperbolic analytic operators")
+{
+  ScalarVar x;
+  AnalyticFunction f1({x}, acosh(x));
+  AnalyticFunction f2({x}, asinh(x));
+  AnalyticFunction f3({x}, atanh(x));
+  Interval a(2,3), b(-2,3), c(-0.5,0.5);
+
+  // Forward evaluation and differentiation
+  CHECK(Approx(f1.eval(EvalMode::NATURAL,a)) == Interval(std::acosh(2.),std::acosh(3.)));
+  CHECK(Approx(f2.eval(EvalMode::NATURAL,b)) == Interval(std::asinh(-2.),std::asinh(3.)));
+  CHECK(Approx(f3.eval(EvalMode::NATURAL,c)) == Interval(std::atanh(-0.5),std::atanh(0.5)));
+  CHECK(Approx(f1.eval(EvalMode::CENTERED,a)) == std::acosh(2.5)+Interval(-0.5,0.5)/std::sqrt(3.));
+  CHECK(Approx(f2.eval(EvalMode::CENTERED,b)) == std::asinh(0.5)+Interval(-2.5,2.5));
+  CHECK(Approx(f3.eval(EvalMode::CENTERED,c)) == Interval(-2./3.,2./3.));
+  CHECK(Approx(f1.diff(a)(0,0)) == Interval(1./std::sqrt(8.),1./std::sqrt(3.)));
+  CHECK(Approx(f2.diff(b)(0,0)) == Interval(1./std::sqrt(10.),1.));
+  CHECK(Approx(f3.diff(c)(0,0)) == Interval(1,4./3.));
+
+  // Domain boundaries and empty intervals
+  CHECK(Approx(f1.eval(Interval(0,2))) == Interval(0,std::acosh(2.)));
+  CHECK(f1.eval(Interval(0,0.5)).is_empty());
+  CHECK(Approx(f1.eval(Interval(1))) == Interval(0));
+  CHECK(f3.eval(Interval(-1)).is_empty());
+  CHECK(f3.eval(Interval(1)).is_empty());
+  CHECK(Approx(f3.eval(Interval(-2,0))) == Interval(-oo,0));
+  CHECK(Approx(f3.eval(Interval(0,2))) == Interval(0,oo));
+  CHECK(f3.eval(Interval(-2,2)) == Interval());
+  CHECK(AcoshOp::fwd(Interval::empty()).is_empty());
+  CHECK(AsinhOp::fwd(Interval::empty()).is_empty());
+  CHECK(AtanhOp::fwd(Interval::empty()).is_empty());
+
+  // Backward evaluation
+  a = b = c = Interval();
+  AcoshOp::bwd(Interval(-1,1),a);
+  AsinhOp::bwd(Interval(-1,1),b);
+  AtanhOp::bwd(Interval(-1,1),c);
+  CHECK(Approx(a) == Interval(1,std::cosh(1.)));
+  CHECK(Approx(b) == Interval(std::sinh(-1.),std::sinh(1.)));
+  CHECK(Approx(c) == Interval(std::tanh(-1.),std::tanh(1.)));
+  AcoshOp::bwd(Interval(-2,-1),a);
+  AsinhOp::bwd(Interval::empty(),b);
+  CHECK(a.is_empty());
+  CHECK(b.is_empty());
+  for(double v : {-1.,1.})
+  {
+    c = Interval(v);
+    AtanhOp::bwd(Interval(),c);
+    CHECK(c.is_empty());
+  }
+
+  VectorVar p(1);
+  CtcInverse<Interval> ctc(AnalyticFunction({p},acosh(p[0])),Interval(0,1));
+  IntervalVector box({{0,4}});
+  ctc.contract(box);
+  CHECK(Approx(box[0]) == Interval(1,std::cosh(1.)));
 }

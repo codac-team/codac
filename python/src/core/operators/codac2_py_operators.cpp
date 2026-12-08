@@ -17,13 +17,16 @@
 
 #include "codac2_py_abs_docs.h"
 #include "codac2_py_acos_docs.h"
+#include "codac2_py_acosh_docs.h"
 #include "codac2_py_arith_add_docs.h"
 #include "codac2_py_arith_div_docs.h"
 #include "codac2_py_arith_mul_docs.h"
 #include "codac2_py_arith_sub_docs.h"
 #include "codac2_py_asin_docs.h"
+#include "codac2_py_asinh_docs.h"
 #include "codac2_py_atan_docs.h"
 #include "codac2_py_atan2_docs.h"
+#include "codac2_py_atanh_docs.h"
 #include "codac2_py_ceil_docs.h"
 #include "codac2_py_chi_docs.h"
 #include "codac2_py_component_docs.h"
@@ -226,6 +229,20 @@ void export_operators(py::module& m)
     SCALAREXPR_ACOS_CONST_SCALAREXPR_REF,
     "x1"_a);
 
+  py::class_<AcoshOp>(m, "AcoshOp")
+    .def(py::init<>()) // for using static methods in Matlab
+    .def_static("fwd", (Interval(*)(const Interval&)) &AcoshOp::fwd,
+      STATIC_INTERVAL_ACOSHOP_FWD_CONST_INTERVAL_REF,
+      "x1"_a)
+    .def_static("bwd", (void(*)(const Interval&,Interval&)) &AcoshOp::bwd,
+      STATIC_VOID_ACOSHOP_BWD_CONST_INTERVAL_REF_INTERVAL_REF,
+      "y"_a, "x1"_a)
+  ;
+
+  m.def("acosh", [](const ScalarExpr& e1) { return acosh(e1); },
+    SCALAREXPR_ACOSH_CONST_SCALAREXPR_REF,
+    "x1"_a);
+
   py::class_<AsinOp>(m, "AsinOp")
     .def(py::init<>()) // for using static methods in Matlab
     .def_static("fwd", (Interval(*)(const Interval&)) &AsinOp::fwd,
@@ -240,6 +257,20 @@ void export_operators(py::module& m)
     SCALAREXPR_ASIN_CONST_SCALAREXPR_REF,
     "x1"_a);
 
+  py::class_<AsinhOp>(m, "AsinhOp")
+    .def(py::init<>()) // for using static methods in Matlab
+    .def_static("fwd", (Interval(*)(const Interval&)) &AsinhOp::fwd,
+      STATIC_INTERVAL_ASINHOP_FWD_CONST_INTERVAL_REF,
+      "x1"_a)
+    .def_static("bwd", (void(*)(const Interval&,Interval&)) &AsinhOp::bwd,
+      STATIC_VOID_ASINHOP_BWD_CONST_INTERVAL_REF_INTERVAL_REF,
+      "y"_a, "x1"_a)
+  ;
+
+  m.def("asinh", [](const ScalarExpr& e1) { return asinh(e1); },
+    SCALAREXPR_ASINH_CONST_SCALAREXPR_REF,
+    "x1"_a);
+
   py::class_<AtanOp>(m, "AtanOp")
     .def(py::init<>()) // for using static methods in Matlab
     .def_static("fwd", (Interval(*)(const Interval&)) &AtanOp::fwd,
@@ -252,6 +283,20 @@ void export_operators(py::module& m)
 
   m.def("atan", [](const ScalarExpr& e1) { return atan(e1); },
     SCALAREXPR_ATAN_CONST_SCALAREXPR_REF,
+    "x1"_a);
+
+  py::class_<AtanhOp>(m, "AtanhOp")
+    .def(py::init<>()) // for using static methods in Matlab
+    .def_static("fwd", (Interval(*)(const Interval&)) &AtanhOp::fwd,
+      STATIC_INTERVAL_ATANHOP_FWD_CONST_INTERVAL_REF,
+      "x1"_a)
+    .def_static("bwd", (void(*)(const Interval&,Interval&)) &AtanhOp::bwd,
+      STATIC_VOID_ATANHOP_BWD_CONST_INTERVAL_REF_INTERVAL_REF,
+      "y"_a, "x1"_a)
+  ;
+
+  m.def("atanh", [](const ScalarExpr& e1) { return atanh(e1); },
+    SCALAREXPR_ATANH_CONST_SCALAREXPR_REF,
     "x1"_a);
 
   py::class_<Atan2Op>(m, "Atan2Op")

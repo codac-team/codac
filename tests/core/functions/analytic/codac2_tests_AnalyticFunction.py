@@ -503,5 +503,59 @@ class TestAnalyticFunction(unittest.TestCase):
     self.assertTrue(f.eval(Interval(0.0))==Interval(0.0))
 
     
+  def test_inverse_hyperbolic(self):
+    x = ScalarVar()
+    f1 = AnalyticFunction([x], acosh(x))
+    f2 = AnalyticFunction([x], asinh(x))
+    f3 = AnalyticFunction([x], atanh(x))
+    a, b, c = Interval(2,3), Interval(-2,3), Interval(-0.5,0.5)
+
+    # Forward evaluation and differentiation
+    self.assertTrue(Approx(f1.eval(EvalMode.NATURAL,a)) == Interval(math.acosh(2),math.acosh(3)))
+    self.assertTrue(Approx(f2.eval(EvalMode.NATURAL,b)) == Interval(math.asinh(-2),math.asinh(3)))
+    self.assertTrue(Approx(f3.eval(EvalMode.NATURAL,c)) == Interval(math.atanh(-0.5),math.atanh(0.5)))
+    self.assertTrue(Approx(f1.eval(EvalMode.CENTERED,a)) == math.acosh(2.5)+Interval(-0.5,0.5)/math.sqrt(3))
+    self.assertTrue(Approx(f2.eval(EvalMode.CENTERED,b)) == math.asinh(0.5)+Interval(-2.5,2.5))
+    self.assertTrue(Approx(f3.eval(EvalMode.CENTERED,c)) == Interval(-2/3,2/3))
+    self.assertTrue(Approx(f1.diff(a)(0,0)) == Interval(1/math.sqrt(8),1/math.sqrt(3)))
+    self.assertTrue(Approx(f2.diff(b)(0,0)) == Interval(1/math.sqrt(10),1))
+    self.assertTrue(Approx(f3.diff(c)(0,0)) == Interval(1,4/3))
+
+    # Domain boundaries and empty intervals
+    self.assertTrue(Approx(f1.eval(Interval(0,2))) == Interval(0,math.acosh(2)))
+    self.assertTrue(f1.eval(Interval(0,0.5)).is_empty())
+    self.assertTrue(Approx(f1.eval(Interval(1))) == Interval(0))
+    self.assertTrue(f3.eval(Interval(-1)).is_empty())
+    self.assertTrue(f3.eval(Interval(1)).is_empty())
+    self.assertTrue(Approx(f3.eval(Interval(-2,0))) == Interval(-oo,0))
+    self.assertTrue(Approx(f3.eval(Interval(0,2))) == Interval(0,oo))
+    self.assertTrue(f3.eval(Interval(-2,2)) == Interval())
+    self.assertTrue(AcoshOp.fwd(Interval.empty()).is_empty())
+    self.assertTrue(AsinhOp.fwd(Interval.empty()).is_empty())
+    self.assertTrue(AtanhOp.fwd(Interval.empty()).is_empty())
+
+    # Backward evaluation
+    a, b, c = Interval(), Interval(), Interval()
+    AcoshOp.bwd(Interval(-1,1),a)
+    AsinhOp.bwd(Interval(-1,1),b)
+    AtanhOp.bwd(Interval(-1,1),c)
+    self.assertTrue(Approx(a) == Interval(1,math.cosh(1)))
+    self.assertTrue(Approx(b) == Interval(math.sinh(-1),math.sinh(1)))
+    self.assertTrue(Approx(c) == Interval(math.tanh(-1),math.tanh(1)))
+    AcoshOp.bwd(Interval(-2,-1),a)
+    AsinhOp.bwd(Interval.empty(),b)
+    self.assertTrue(a.is_empty())
+    self.assertTrue(b.is_empty())
+    for v in [-1,1]:
+      c = Interval(v)
+      AtanhOp.bwd(Interval(),c)
+      self.assertTrue(c.is_empty())
+
+    p = VectorVar(1)
+    ctc = CtcInverse(AnalyticFunction([p], acosh(p[0])), Interval(0,1))
+    box = ctc.contract(IntervalVector([[0,4]]))
+    self.assertTrue(Approx(box[0]) == Interval(1,math.cosh(1)))
+
+
 if __name__ ==  '__main__':
   unittest.main()

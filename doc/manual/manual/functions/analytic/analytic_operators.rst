@@ -71,9 +71,15 @@ When operators are available for operations 2--3, then an ``AnalyticFunction`` c
 
 .. |AcosOp| replace:: :raw-html:`<a href="https://github.com/codac-team/codac/blob/codac2/src/core/operators/codac2_acos.h"><code class="docutils literal notranslate"><span class="pre">AcosOp</span></code></a>`
 
+.. |AcoshOp| replace:: :raw-html:`<a href="https://github.com/codac-team/codac/blob/codac2/src/core/operators/codac2_acosh.h"><code class="docutils literal notranslate"><span class="pre">AcoshOp</span></code></a>`
+
 .. |AsinOp| replace:: :raw-html:`<a href="https://github.com/codac-team/codac/blob/codac2/src/core/operators/codac2_asin.h"><code class="docutils literal notranslate"><span class="pre">AsinOp</span></code></a>`
 
+.. |AsinhOp| replace:: :raw-html:`<a href="https://github.com/codac-team/codac/blob/codac2/src/core/operators/codac2_asinh.h"><code class="docutils literal notranslate"><span class="pre">AsinhOp</span></code></a>`
+
 .. |AtanOp| replace:: :raw-html:`<a href="https://github.com/codac-team/codac/blob/codac2/src/core/operators/codac2_atan.h"><code class="docutils literal notranslate"><span class="pre">AtanOp</span></code></a>`
+
+.. |AtanhOp| replace:: :raw-html:`<a href="https://github.com/codac-team/codac/blob/codac2/src/core/operators/codac2_atanh.h"><code class="docutils literal notranslate"><span class="pre">AtanhOp</span></code></a>`
 
 .. |CeilOp| replace:: :raw-html:`<a href="https://github.com/codac-team/codac/blob/codac2/src/core/operators/codac2_ceil.h"><code class="docutils literal notranslate"><span class="pre">CeilOp</span></code></a>`
 
@@ -165,9 +171,15 @@ If you notice any mathematical operators missing from the list below, feel free 
   +-----------------------------------------------------+----------------------+---------------+-------------------------------------+--------+--------+-------+------------+
   | :math:`\arccos(x)`                                  | ``acos(x)``          | |AcosOp|      | ``x``: scalar                       ||okk|   ||okk|   ||okk|  ||okk|       |
   +-----------------------------------------------------+----------------------+---------------+-------------------------------------+--------+--------+-------+------------+
+  | :math:`\mathrm{acosh}(x)`                           | ``acosh(x)``         | |AcoshOp|     | ``x``: scalar                       ||okk|   ||okk|   ||okk|  ||okk|       |
+  +-----------------------------------------------------+----------------------+---------------+-------------------------------------+--------+--------+-------+------------+
   | :math:`\arcsin(x)`                                  | ``asin(x)``          | |AsinOp|      | ``x``: scalar                       ||okk|   ||okk|   ||okk|  ||okk|       |
   +-----------------------------------------------------+----------------------+---------------+-------------------------------------+--------+--------+-------+------------+
+  | :math:`\mathrm{asinh}(x)`                           | ``asinh(x)``         | |AsinhOp|     | ``x``: scalar                       ||okk|   ||okk|   ||okk|  ||okk|       |
+  +-----------------------------------------------------+----------------------+---------------+-------------------------------------+--------+--------+-------+------------+
   | :math:`\arctan(x)`                                  | ``atan(x)``          | |AtanOp|      | ``x``: scalar                       ||okk|   ||okk|   ||okk|  ||okk|       |
+  +-----------------------------------------------------+----------------------+---------------+-------------------------------------+--------+--------+-------+------------+
+  | :math:`\mathrm{atanh}(x)`                           | ``atanh(x)``         | |AtanhOp|     | ``x``: scalar                       ||okk|   ||okk|   ||okk|  ||okk|       |
   +-----------------------------------------------------+----------------------+---------------+-------------------------------------+--------+--------+-------+------------+
   | :math:`\lceil x \rceil`                             | ``ceil(x)``          | |CeilOp|      | ``x``: scalar                       ||okk|   ||nok|   ||nok|  ||okk|       |
   +-----------------------------------------------------+----------------------+---------------+-------------------------------------+--------+--------+-------+------------+
