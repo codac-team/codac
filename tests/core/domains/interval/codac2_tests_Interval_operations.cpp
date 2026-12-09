@@ -298,3 +298,77 @@ TEST_CASE("Interval operations")
   CHECK(root(Interval(-4,1),2) == Interval(0,1));
   CHECK(Approx(root(Interval(-8,1),3)) == Interval(-2,1));
 }
+
+TEST_CASE("Interval operations - domains and empty sets")
+{
+  // Open domain boundaries
+  CHECK(atanh(Interval::empty()).is_empty());
+  CHECK(atanh(Interval(-2,-1)).is_empty());
+  CHECK(atanh(Interval(-1)).is_empty());
+  CHECK(atanh(Interval(1)).is_empty());
+  CHECK(atanh(Interval(1,2)).is_empty());
+  CHECK(Approx(atanh(Interval(-2,0))) == Interval(-oo,0));
+  CHECK(Approx(atanh(Interval(0,2))) == Interval(0,oo));
+  CHECK(atanh(Interval(-2,2)) == Interval());
+  CHECK(!atanh(Interval(codac2::next_float(-1.))).is_empty());
+  CHECK(!atanh(Interval(codac2::prev_float(1.))).is_empty());
+
+  // Closed domain boundaries
+  CHECK(acosh(Interval(0,codac2::prev_float(1.))).is_empty());
+  CHECK(Approx(acosh(Interval(0,1))) == Interval(0));
+  CHECK(asin(Interval(2,3)).is_empty());
+  CHECK(acos(Interval(-3,-2)).is_empty());
+  CHECK(Approx(asin(Interval(1,2))) == Interval::half_pi());
+  CHECK(Approx(acos(Interval(-2,-1))) == Interval::pi());
+
+  // Powers and roots
+  CHECK(pow(Interval(0),-2).is_empty());
+  CHECK(pow(Interval(0),-0.5) == Interval::empty());
+  CHECK(pow(Interval(0),Interval(-2,-0.5)).is_empty());
+  CHECK(pow(Interval(0),Interval(-1,0)) == Interval(1));
+  CHECK(pow(Interval(0),Interval(-1,1)) == Interval(0,1));
+  CHECK(pow(Interval(0),0.5) == Interval(0));
+  CHECK(pow(Interval(-4,-1),0.5).is_empty());
+  CHECK(pow(Interval(-4,0),-0.5).is_empty());
+  CHECK(pow(Interval(-4,0),Interval(-0.75,-0.5)).is_empty());
+  CHECK(pow(Interval(-4,0),0.5) == Interval(0));
+  CHECK(pow(Interval(-4,0),Interval(0.5,0.75)) == Interval(0));
+  CHECK(Approx(pow(Interval(-4,4),0.5)) == Interval(0,2));
+  CHECK(Approx(pow(Interval(-4,4),Interval(0.5))) == Interval(0,2));
+  CHECK(pow(Interval(0),0.) == Interval(1));
+  CHECK(pow(Interval::empty(),2.0).is_empty());
+  CHECK(Approx(pow(Interval(4),0.5)) == Interval(2));
+  CHECK(pow(Interval(-2),2.0) == Interval(4));
+  CHECK(pow(Interval(2),Interval::empty()).is_empty());
+  CHECK(pow(Interval::empty(),Interval(2)).is_empty());
+  CHECK(root(Interval::empty(),3).is_empty());
+  CHECK(root(Interval(1,2),0).is_empty());
+  CHECK(root(Interval(0),-3).is_empty());
+  CHECK(root(Interval(-4,0),-2).is_empty());
+  CHECK(root(Interval(-4,0),2) == Interval(0));
+  CHECK(root(Interval(0),3) == Interval(0));
+  CHECK(Approx(root(Interval(-27,-8),-3)) == Interval(-0.5,-1./3.));
+  CHECK(Approx(root(Interval(-8,0),-3)) == Interval(-oo,-0.5));
+  CHECK(Approx(root(Interval(0,8),-3)) == Interval(0.5,oo));
+  CHECK(root(Interval(-8,8),-3) == Interval());
+
+  // Empty operands
+  CHECK(sqr(Interval::empty()).is_empty());
+  CHECK(sqrt(Interval::empty()).is_empty());
+  CHECK(acos(Interval::empty()).is_empty());
+  CHECK(asin(Interval::empty()).is_empty());
+  CHECK(atan(Interval::empty()).is_empty());
+  CHECK(abs(Interval::empty()).is_empty());
+  CHECK(tan(Interval::empty()).is_empty());
+  CHECK(acosh(Interval::empty()).is_empty());
+  CHECK(asinh(Interval::empty()).is_empty());
+  CHECK(cosh(Interval::empty()).is_empty());
+  CHECK(sinh(Interval::empty()).is_empty());
+  CHECK(tanh(Interval::empty()).is_empty());
+  CHECK(min(Interval::empty(),Interval(1)).is_empty());
+  CHECK(min(Interval(1),Interval::empty()).is_empty());
+  CHECK(max(Interval::empty(),Interval(1)).is_empty());
+  CHECK(max(Interval(1),Interval::empty()).is_empty());
+  CHECK(sign(Interval::empty()).is_empty());
+  CHECK(sign(Interval(0)) == Interval(-1,1));
+}

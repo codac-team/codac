@@ -78,6 +78,9 @@ namespace codac2
 
   inline void TanhOp::bwd(const Interval& y, Interval& x1)
   {
-    x1 = gaol::atanh_rel(y, x1);
+    if(y.is_empty() || y.ub() <= -1. || y.lb() >= 1.)
+      x1.set_empty();
+    else
+      x1 = gaol::atanh_rel(y, x1);
   }
 }
