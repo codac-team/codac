@@ -80,7 +80,7 @@ namespace codac2
     
     unsigned int n = p;
     if(p < 0)
-      n = -n;
+      n = 0u-n;
     Interval y = Interval::empty();
 
     // Evaluate the roots on each admissible half-line.
