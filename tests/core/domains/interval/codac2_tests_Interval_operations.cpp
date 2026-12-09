@@ -370,5 +370,11 @@ TEST_CASE("Interval operations - domains and empty sets")
   CHECK(max(Interval::empty(),Interval(1)).is_empty());
   CHECK(max(Interval(1),Interval::empty()).is_empty());
   CHECK(sign(Interval::empty()).is_empty());
+#if CODAC_GAOL_GUARDS
+  // Codac's sign, kept with GAOL 4 (WITH_IBEX): a sign of 0 is any of [-1,1]
   CHECK(sign(Interval(0)) == Interval(-1,1));
+#else
+  // The sign of IEEE 1788, which Codac takes from GAOL v5: sign(0) = 0
+  CHECK(sign(Interval(0)) == 0.);
+#endif
 }

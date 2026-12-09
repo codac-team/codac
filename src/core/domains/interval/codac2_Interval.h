@@ -19,6 +19,45 @@
 #include <concepts>
 #include <type_traits>
 #include <gaol/gaol_interval.h>
+
+// CODAC_GAOL_GUARDS: whether Codac calls GAOL through the guards it kept around
+// GAOL 4, the one place where Codac chooses between the two interval
+// arithmetics it can be built on. The choice follows the GAOL whose headers are
+// included, so that Codac's libraries and every program including Codac's
+// headers make the same one, with nothing for the build to pass on:
+//
+//  - 0 for GAOL v5 (https://github.com/Jordan08/GAOL), which Codac is built on
+//    by default: GAOL v5 leaves the rounding upward after each operation, gives
+//    the empty set where GAOL 4 gave intervals Codac had to correct (an
+//    infinite double, log of an interval without positive numbers, the
+//    intersection of disjoint intervals), computes unbounded cosh, asinh of
+//    negative numbers and the roots of odd order of negative numbers itself,
+//    and provides rad(), bisect(), inflate(), atan2, sign, the relations
+//    between intervals (subset, interior, disjoint, equal) of IEEE 1788 and the
+//    reverse functions (*_rel) of floor, sign, min, max, sinh, atan2 and of
+//    the powers. Codac calls it directly, and takes from it every function it
+//    provides.
+//  - 1 for GAOL 4, the GAOL that IBEX bundles, which Codac is built on with the
+//    developer option WITH_IBEX (see the top-level CMakeLists.txt): Codac
+//    keeps the guards it had around it before GAOL v5, unchanged, to tell
+//    whether a wrong result comes from GAOL v5.
+//
+// GAOL_MAJOR_VERSION comes from gaol/gaol_configuration.h, which
+// gaol/gaol_interval.h includes: GAOL v5 defines it with every compiler, the
+// GAOL 4 of IBEX defines it as 4, and Frederic Goualard's GAOL 4 does not
+// define it with Visual C++ or MinGW, which gives 1 as well. The functions
+// concerned are in the blocks "#if CODAC_GAOL_GUARDS" at the end of
+// codac2_Interval_impl.h, among the elementary functions of
+// codac2_Interval_operations_impl.h and in the bwd() functions of the
+// operators of src/core/operators whose reverse GAOL v5 provides (atan2, ceil,
+// floor, max, min, pow, sign and sinh), the only places of the library that
+// read it; the tests read it too, for the results that differ between the two.
+#if defined(GAOL_MAJOR_VERSION) && GAOL_MAJOR_VERSION >= 5
+  #define CODAC_GAOL_GUARDS 0
+#else
+  #define CODAC_GAOL_GUARDS 1
+#endif
+
 #include "codac2_Index.h"
 #include "codac2_Domain.h"
 #include "codac2_assert.h"
@@ -685,6 +724,16 @@ namespace codac2
       _dec_friend_interval2_arithm_op(operator*)
       _dec_friend_interval2_arithm_op(operator/)
 
+      // The arithmetic operators with an integer (see the end of this file)
+      #define _dec_friend_interval2_integer_arithm_op(f) \
+        template<IsIntervalIntegerType T> friend Interval f(T, const Interval&); \
+        template<IsIntervalIntegerType T> friend Interval f(const Interval&, T); \
+
+      _dec_friend_interval2_integer_arithm_op(operator+)
+      _dec_friend_interval2_integer_arithm_op(operator-)
+      _dec_friend_interval2_integer_arithm_op(operator*)
+      _dec_friend_interval2_integer_arithm_op(operator/)
+
       #define _dec_friend_interval2_unary_op(f) \
         friend Interval f(const Interval&); \
 
@@ -741,6 +790,15 @@ namespace codac2
       friend struct ExpOp;
       friend struct LogOp;
       friend struct PowOp;
+      // The bwd() of these operators call the reverse functions of GAOL v5
+      // (floor_rel(), max_rel(), min_rel() and sign_rel()) on the gaol::interval
+      // of their arguments, as the operators above do (CeilOp through the
+      // floor_rel() of the opposites).
+      friend struct CeilOp;
+      friend struct FloorOp;
+      friend struct MaxOp;
+      friend struct MinOp;
+      friend struct SignOp;
       friend struct SinOp;
       friend struct SinhOp;
       friend struct SqrOp;
@@ -953,10 +1011,10 @@ namespace codac2
   // ("ambiguous overload for 'operator*' (operand types are 'int' and
   // 'codac2::Interval')", as in 2*x or Interval::pi()/2): the integer is an
   // exact match for GAOL's, the Interval for Codac's. These templates are an
-  // exact match for both operands, and are chosen. They convert n to a double,
-  // as the implicit conversion did before, with GAOL v5 as with the GAOL 4 of
-  // IBEX (WITH_IBEX), which has no such operators (see the end of
-  // codac2_Interval_impl.h).
+  // exact match for both operands, and are chosen. With GAOL v5, they call
+  // GAOL's operators with an integer; with the GAOL 4 of IBEX (WITH_IBEX),
+  // which has none, they convert n to a double, as the implicit conversion did
+  // before (see the block "#if CODAC_GAOL_GUARDS" of codac2_Interval_impl.h).
 
   /**
    * \brief Returns \f$[x]+n\f$ with \f$n\in\mathbb{Z}\f$
@@ -1037,6 +1095,7 @@ namespace codac2
    */
   template<IsIntervalIntegerType T>
   Interval operator/(T n, const Interval& y);
+
   // The comparisons x < a and x > a of an Interval x with a number a, a
   // floating-point number or an integer as above. GAOL v5 has operator< and
   // operator> of a gaol::interval with a double and with an integer

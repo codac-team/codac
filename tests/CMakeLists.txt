@@ -195,6 +195,13 @@ foreach(SRC_TEST ${SRC_TESTS})
   # Python test
   if(WITH_PYTHON)
     add_test(NAME ${TEST_NAME}_py COMMAND ${PYTHON_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/${SRC_TEST}.py)
+    if(WITH_IBEX)
+      # The C++ tests tell the GAOL Codac is built on from CODAC_GAOL_GUARDS
+      # (codac2_Interval.h); the Python ones, which only see the codac module,
+      # from this variable, for the functions whose results differ between the
+      # two (the sign of 0, see core/functions/analytic/codac2_tests_AnalyticFunction.py)
+      set_tests_properties(${TEST_NAME}_py PROPERTIES ENVIRONMENT "CODAC_GAOL_GUARDS=1")
+    endif()
   endif()
 
 endforeach()

@@ -8,8 +8,8 @@
 # and distributed under the GNU LGPL v2.
 #
 # Codac is built on GAOL v5, the continuation of GAOL by Jordan Ninin,
-# https://github.com/Jordan08/GAOL: a CMake build, the fixes of what Codac
-# works around with its guards (see codac2_Interval_impl.h), the
+# https://github.com/Jordan08/GAOL: a CMake build, the fixes Codac used to work
+# around (Codac now calls GAOL without guards, see codac2_Interval.h), the
 # elementary functions of CORE-MATH, correctly rounded, compiled into libgaol in
 # the place of mathlib (libultim), and tests of its bounds. Fixes of GAOL go into
 # that repository rather than into Codac.
@@ -32,7 +32,7 @@
 #
 # With the developer option WITH_IBEX (top-level CMakeLists.txt), none of the
 # above: Codac is built as it was before GAOL v5, on IBEX and the GAOL 4 that
-# IBEX bundles. Codac::gaol then names Ibex::ibex
+# IBEX bundles, with the guards. Codac::gaol then names Ibex::ibex
 # (codac_gaol_from_ibex()).
 #
 # Origin
@@ -79,7 +79,17 @@
 #
 # Below the latest release:
 #  - GAOL 4 is used through IBEX only: WITH_IBEX=ON builds Codac on the GAOL 4
-#    of IBEX. A GAOL 4 found by itself is not used;
+#    of IBEX, with the guards Codac keeps for it (CODAC_GAOL_GUARDS, see
+#    codac2_Interval.h). A GAOL 4 found by itself is not used;
+#  - GAOL 5.0.0: PowOp::bwd() (src/core/operators/codac2_pow.h) reverses x1^x2
+#    with pow_rel() and pow_exponent_rel() of GAOL alone, which GAOL 5.0.1 made
+#    the reverses of gaol::pow, the power Codac computes, negative bases with an
+#    integer exponent included (https://github.com/Jordan08/GAOL/issues/400). In
+#    GAOL 5.0.0 they reversed the pow of IEEE 1788, which has no negative base,
+#    and gaol::pow left out the negative bases of any exponent but a degenerate
+#    integer: with it, PowOp::bwd() would empty x1 for y = x1^3 and x1 < 0,
+#    losing solutions, and pow([-2,2],[0.5,3]) would be [0,8], without
+#    (-1)^3 = -1.
 #  - GAOL 5.0.1: GCC 9.3 and 10.2 for 64-bit ARM (10.2 is the compiler of Debian
 #    11 Bullseye, which the CI of Codac builds on for arm64) stop with an
 #    internal compiler error in output_constant_pool_2 on the NEON intervals of

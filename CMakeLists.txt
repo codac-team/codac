@@ -136,17 +136,20 @@
   # needed IBEX for. It is now built on GAOL v5, Jordan Ninin's continuation of
   # GAOL (https://github.com/Jordan08/GAOL), which Codac obtains itself
   # (scripts/CMakeModules/codac_gaol.cmake, which also says what comes from IBEX
-  # in doing so and who wrote it). Codac still calls it through the guards it
-  # had around GAOL 4 (src/core/domains/interval/codac2_Interval_impl.h).
+  # in doing so and who wrote it), and which Codac calls without the guards
+  # GAOL 4 needs (see src/core/domains/interval/codac2_Interval.h).
   include(codac_gaol)
 
   # WITH_IBEX, a developer option, gives back the build Codac had before GAOL
-  # v5: IBEX, found by find_package(IBEX) and set up by ibex_init_common(), and
-  # the GAOL 4 it bundles. It is there to
+  # v5: IBEX, found by find_package(IBEX) and set up by ibex_init_common(), the
+  # GAOL 4 it bundles, and Codac's guards around GAOL, which codac2_Interval.h
+  # selects from the version of the GAOL headers it includes. It is there to
   # tell whether a wrong result comes from GAOL v5: a program built both ways
-  # should compute enclosures of the same values. Nothing of IBEX is looked
+  # should compute enclosures of the same values, those of GAOL v5 being at
+  # times tighter, and following IEEE 1788 where the guards did not (the sign
+  # of 0, see codac2_Interval_operations_impl.h). Nothing of IBEX is looked
   # for, built or installed without it.
-  option(WITH_IBEX "Build Codac on IBEX and its GAOL 4, as before GAOL v5 (developer option)" OFF)
+  option(WITH_IBEX "Build Codac on IBEX and its GAOL 4, with Codac's guards around GAOL, as before GAOL v5 (developer option)" OFF)
 
   if(WITH_IBEX)
 
