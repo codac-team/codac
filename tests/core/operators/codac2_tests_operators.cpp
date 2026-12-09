@@ -161,6 +161,31 @@ void CHECK_bwd_sub(const Interval& y,
   CHECK(_x2 == -expected_x2);
 }
 
+TEST_CASE("Operator domain boundaries and empty sets")
+{
+  Interval x;
+  TanhOp::bwd(Interval(-1),x);
+  CHECK(x.is_empty());
+  x = Interval();
+  TanhOp::bwd(Interval(1),x);
+  CHECK(x.is_empty());
+  x = Interval();
+  TanhOp::bwd(Interval(0,1),x);
+  CHECK(Approx(x) == Interval(0,oo));
+
+  x = Interval(-3,3);
+  AbsOp::bwd(Interval(-2,-1),x);
+  CHECK(x.is_empty());
+  x = Interval(-3,3);
+  AbsOp::bwd(Interval(-2,0),x);
+  CHECK(x == Interval(0));
+
+  CHECK(chi(Interval::empty(),Interval(1),Interval(2)) == Interval::empty());
+  CHECK(ChiOp::fwd(Interval::empty(),Interval(1),Interval(2)) == Interval::empty());
+  CHECK(ChiOp::fwd(Interval::empty(),IntervalVector({1,2}),IntervalVector({3,4})) == IntervalVector::empty(2));
+  CHECK(ChiOp::fwd(Interval(-1),Interval(2),Interval::empty()) == Interval(2));
+}
+
 TEST_CASE("Interval bwd operations")
 {
   const double pi_lb = Interval::pi().lb();

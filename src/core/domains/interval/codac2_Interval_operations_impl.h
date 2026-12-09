@@ -32,46 +32,69 @@ namespace codac2
 
   inline Interval pow(const Interval& x, int p)
   {
-    Interval y = gaol::pow(x,p);
-    //gaol::round_upward(); // not necessary?
-    return y;
+    return gaol::pow(x,p);
   }
 
   inline Interval pow(const Interval& x, double p)
   {
-    if(p == -oo || p == oo)
+    if(!std::isfinite(p))
       return Interval::empty();
 
-    else
-    {
-      Interval y = gaol::pow(x,p);
-      gaol::round_upward();
-      return y;
-    }
+    return pow(x,Interval(p));
   }
 
   inline Interval pow(const Interval& x, const Interval& p)
   {
-    Interval y = gaol::pow(x,p);
+    if(x.is_empty() || p.is_empty())
+      return Interval::empty();
+
+    auto a = x;
+    if(x.lb() < 0. && integer(p).is_empty())
+      a &= Interval(0,oo);
+
+    if(a.is_empty())
+      return Interval::empty();
+
+    if(a == Interval::zero())
+    {
+      // 0^0 = 1, and 0^p is undefined for p < 0.
+      if(p.ub() < 0.)
+        return Interval::empty();
+      if(p.lb() > 0.)
+        return Interval::zero();
+      return Interval(p.ub() == 0. ? 1. : 0.,1.);
+    }
+
+    Interval y = gaol::pow(a,p);
     gaol::round_upward();
     return y;
   }
 
   inline Interval root(const Interval& x, int p)
   {
-    // Get the root of the positive part (gaol does
-    // not consider negative values to be in the definition
-    // domain of the root function)
+    if(x.is_empty() || p == 0 || (p%2 == 0 && x.ub() < 0.))
+      return Interval::empty();
 
-    gaol::interval y = gaol::nth_root(x, p>=0 ? p : -p);
-
-    if(p%2 == 1 && x.lb() < 0)
-      y |= -gaol::nth_root(-x, p >= 0 ? p : -p);
-
+    if(x == Interval::zero() || (p%2 == 0 && x.ub() == 0.))
+      return p < 0 ? Interval::empty() : Interval::zero();
+    
+    unsigned int n = p;
     if(p < 0)
-      y = 1.0/y;
+      n = 0u-n;
+    Interval y = Interval::empty();
+
+    // Evaluate the roots on each admissible half-line.
+    if(x.ub() > 0.)
+      y = Interval(gaol::nth_root(x & Interval(0,oo),n)) & Interval(0,oo);
+
+    if(p%2 != 0 && x.lb() < 0.)
+      y |= -(Interval(gaol::nth_root(-x & Interval(0,oo),n)) & Interval(0,oo));
 
     gaol::round_upward();
+
+    if(p < 0)
+      y = 1./y;
+
     return y;
   }
 
@@ -256,6 +279,8 @@ namespace codac2
 
   inline Interval atanh(const Interval& x)
   {
+    if(x.ub() <= -1. || x.lb() >= 1.)
+      return Interval::empty();
     Interval y = gaol::atanh(x);
     gaol::round_upward();
     return y;
@@ -268,16 +293,22 @@ namespace codac2
 
   inline Interval min(const Interval& x, const Interval& y)
   {
+    if(x.is_empty() || y.is_empty())
+      return Interval::empty();
     return gaol::min(x,y);
   }
 
   inline Interval max(const Interval& x, const Interval& y)
   {
+    if(x.is_empty() || y.is_empty())
+      return Interval::empty();
     return gaol::max(x,y);
   }
 
   inline Interval sign(const Interval& x)
   {
+    if(x.is_empty())
+      return Interval::empty();
     return x.ub() < 0 ? -1. : x.lb() > 0 ? 1. : Interval(-1.,1.);
   }
 
@@ -298,7 +329,10 @@ namespace codac2
 
   inline Interval chi(const Interval& x, const Interval& y, const Interval& z)
   {
-    if(x.ub() <= 0)
+    if(x.is_empty())
+      return Interval::empty();
+
+    else if(x.ub() <= 0)
       return y;
     
     else if(x.lb() > 0)

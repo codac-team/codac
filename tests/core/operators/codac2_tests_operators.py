@@ -312,6 +312,28 @@ class TestInterval_bwd(unittest.TestCase):
     x = Interval(-1.57079632679489678, 1.1780972450961728626)
     self.assertFalse(tan(x).is_empty())
 
+  def test_operator_domain_boundaries_and_empty_sets(self):
+    x = Interval()
+    TanhOp.bwd(Interval(-1),x)
+    self.assertTrue(x.is_empty())
+    x = Interval()
+    TanhOp.bwd(Interval(1),x)
+    self.assertTrue(x.is_empty())
+    x = Interval()
+    TanhOp.bwd(Interval(0,1),x)
+    self.assertTrue(Approx(x) == Interval(0,oo))
+
+    x = Interval(-3,3)
+    AbsOp.bwd(Interval(-2,-1),x)
+    self.assertTrue(x.is_empty())
+    x = Interval(-3,3)
+    AbsOp.bwd(Interval(-2,0),x)
+    self.assertTrue(x == Interval(0))
+
+    self.assertTrue(ChiOp.fwd(Interval.empty(),Interval(1),Interval(2)).is_empty())
+    self.assertTrue(ChiOp.fwd(Interval.empty(),IntervalVector([1,2]),IntervalVector([3,4])).is_empty())
+    self.assertTrue(ChiOp.fwd(Interval(-1),Interval(2),Interval.empty()) == Interval(2))
+
   def test_chi_op(self): 
      self.assertTrue(
         ChiOp.fwd(Interval(0.2,0.4),Interval(-2.0,-1.0),Interval(1.0,2.0)) == Interval(1.0,2.0))

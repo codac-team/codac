@@ -37,8 +37,17 @@ namespace codac2
     template<typename T>
     static inline T fwd(const Interval& x1, const T& x2, const T& x3)
     {
-      // Copy of chi from codac2_Interval_operations_impl.h
-      if(x1.ub() <= 0)
+      if constexpr(std::is_same_v<T,Interval>)
+        return chi(x1,x2,x3);
+
+      else if(x1.is_empty())
+      {
+        auto y = x2;
+        y.set_empty();
+        return y;
+      }
+
+      else if(x1.ub() <= 0)
         return x2;
       else if(x1.lb() > 0)
         return x3;
@@ -49,11 +58,12 @@ namespace codac2
     template<typename T>
     static inline T fwd_natural(const ScalarType& x1, const T& x2, const T& x3)
     {
+      // A change of branch may introduce a discontinuity.
       return {
         fwd(x1.a,x2.a,x3.a),
         x1.def_domain
-          && ((x1.a.lb()>0.0)  ? x2.def_domain : true)
-          && ((x1.a.ub()<=0.0) ? x3.def_domain : true)
+          && ((x1.a.ub() <= 0. && x2.def_domain)
+            || (x1.a.lb() > 0. && x3.def_domain))
       };
     }
 
@@ -70,8 +80,8 @@ namespace codac2
         fwd(x1.a,x2.a,x3.a),
         (x1.a.lb()>0 ? x3.da : ((x1.a.ub()<=0) ? x2.da : (x2.da | x3.da))),
         x1.def_domain
-          && ((x1.a.lb()>0.0)  ? x2.def_domain : true)
-          && ((x1.a.ub()<=0.0) ? x3.def_domain : true)
+          && ((x1.a.ub() <= 0. && x2.def_domain)
+            || (x1.a.lb() > 0. && x3.def_domain))
       };
     }
 
