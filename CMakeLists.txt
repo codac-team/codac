@@ -122,9 +122,16 @@
 # Looking for IBEX
 ################################################################################
 
+  # GAOL, the interval arithmetic library codac2::Interval is built upon, comes
+  # with IBEX, which bundles a GAOL 4 (and mathlib, with which GAOL 4 computes
+  # its elementary functions): that is all Codac needs IBEX for. The Codac
+  # libraries link it through the imported target Codac::gaol, which names
+  # Ibex::ibex (scripts/CMakeModules/codac_gaol.cmake).
+  include(codac_gaol)
   find_package(IBEX REQUIRED)
   ibex_init_common() # IBEX should have installed this function
   message(STATUS "Found IBEX version ${IBEX_VERSION}")
+  codac_gaol_from_ibex()
 
 
 ################################################################################
