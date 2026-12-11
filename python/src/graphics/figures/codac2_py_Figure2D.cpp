@@ -353,6 +353,10 @@ void export_Figure2D(py::module& m)
     .def_static("clear", &DefaultFigure::clear,
       STATIC_VOID_DEFAULTFIGURE_CLEAR)
 
+    .def_static("save", &DefaultFigure::save,
+      STATIC_VOID_DEFAULTFIGURE_SAVE_CONST_STRING_REF,
+      "filename"_a)
+
     .def_static("auto_scale", &DefaultFigure::auto_scale,
       STATIC_VOID_DEFAULTFIGURE_AUTO_SCALE)
 
