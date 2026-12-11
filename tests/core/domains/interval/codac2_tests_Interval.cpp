@@ -314,6 +314,18 @@ TEST_CASE("Interval - comparison")
   CHECK((Interval(3,oo) > Interval(-oo,2)) == BoolInterval::TRUE);
   CHECK((Interval::empty() > Interval(0,1)) == BoolInterval::EMPTY);
   CHECK((Interval(0,1) > Interval::empty()) == BoolInterval::EMPTY);
+
+  // With a number, compared as a degenerate interval (operator< and operator>
+  // at the end of codac2_Interval.h)
+  CHECK((Interval(0,1) < 2.) == BoolInterval::TRUE);
+  CHECK((Interval(0,1) < 1.) == BoolInterval::UNKNOWN);
+  CHECK((Interval(2,3) < 1) == BoolInterval::FALSE);
+  CHECK((Interval(2,3) < 2.5f) == BoolInterval::UNKNOWN);
+  CHECK((Interval::empty() < 0) == BoolInterval::EMPTY);
+  CHECK((Interval(2,3) > 1.) == BoolInterval::TRUE);
+  CHECK((Interval(0,2) > 1) == BoolInterval::UNKNOWN);
+  CHECK((Interval(0,1) > 2L) == BoolInterval::FALSE);
+  CHECK((Interval::empty() > 0.) == BoolInterval::EMPTY);
 }
 
 #if 0

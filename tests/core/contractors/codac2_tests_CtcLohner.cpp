@@ -83,8 +83,15 @@ TEST_CASE("CtcLohner")
     ctc.contract(tube, TimePropag::FWD);
     IntervalVector expected_0 ({exp(t_lb),exp(t_lb)});
     CHECK(tube(t_lb).is_superset(expected_0)); // legacy test
-    CHECK(Approx(tube(t_lb), 1e-5) == IntervalVector({{0.999999, 1.00001}, {0.999999, 1.00001}})); // new test
-    
+    // At t_lb the tube holds the initial value exp(0) = 1. GAOL v5 encloses it
+    // exactly, by [1,1], where GAOL 4 widens it by one ulp on each side. The
+    // bounds 0.999999 and 1.00001 that were written here (the output rounded
+    // to 6 digits) do not fit [1,1] with the absolute tolerance of
+    // Approx<double>: 1.00001 is stored as 1.0000100000000000655, so 1.00001-1
+    // exceeds 1e-5 by 7e-17. The expected value is therefore 1 itself, which
+    // both GAOL meet.
+    CHECK(Approx(tube(t_lb), 1e-5) == IntervalVector({{1.,1.}, {1.,1.}})); // new test
+
     IntervalVector expected_1 ({exp(-t_ub),exp(t_ub)});
     CHECK(tube(t_ub).is_superset(expected_1)); // legacy test
     CHECK(Approx(tube(t_ub), 1e-5) == IntervalVector({{0.366389, 0.368753}, {2.71268, 2.7285}})); // new test
