@@ -16,6 +16,7 @@ import unittest
 from codac import *
 import sys
 import math
+import os
 
 MAX_DOUBLE = sys.float_info.max
 
@@ -360,7 +361,13 @@ class TestInterval_operations(unittest.TestCase):
     self.assertTrue(max(Interval.empty(),Interval(1)).is_empty())
     self.assertTrue(max(Interval(1),Interval.empty()).is_empty())
     self.assertTrue(sign(Interval.empty()).is_empty())
-    self.assertTrue(sign(Interval(0)) == Interval(-1,1))
+    if os.environ.get("CODAC_GAOL_GUARDS") == "1":
+      # Codac's sign, kept with GAOL 4 (WITH_IBEX, whose tests are run with
+      # CODAC_GAOL_GUARDS=1, see tests/CMakeLists.txt): a sign of 0 is any of [-1,1]
+      self.assertTrue(sign(Interval(0)) == Interval(-1,1))
+    else:
+      # The sign of IEEE 1788, which Codac takes from GAOL v5: sign(0) = 0
+      self.assertTrue(sign(Interval(0)) == 0.)
 
 if __name__ ==  '__main__':
   unittest.main()
