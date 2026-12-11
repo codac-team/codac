@@ -16,6 +16,8 @@
 
 #include <list>
 #include <array>
+#include <concepts>
+#include <type_traits>
 #include <gaol/gaol_interval.h>
 #include "codac2_Index.h"
 #include "codac2_Domain.h"
@@ -26,6 +28,15 @@
 namespace codac2
 {
   class Interval;
+
+  /**
+   * \brief The integer types that the arithmetic operators of Interval take as
+   * they are (see operator+(const Interval&, T) and the others at the end of
+   * this file): every integer type but bool, as GAOL v5 has them
+   * (gaol_detail::is_integer, in gaol/core/gaol_interval_detail.h).
+   */
+  template<typename T>
+  concept IsIntervalIntegerType = std::integral<T> && !std::is_same_v<std::remove_cv_t<T>,bool>;
 
   template<>
   struct is_interval_based<Interval> : std::true_type {};
@@ -931,6 +942,134 @@ namespace codac2
    * \return the division result
    */
   Interval operator/(const Interval& x, const Interval& y);
+
+  // The arithmetic operators with an integer n, in either order. GAOL v5 has
+  // them for gaol::interval (gaol/core/gaol_interval_core.h): it computes with
+  // the tightest interval containing n, where the conversion of n to a double
+  // could give a double that is not n (an integer beyond 2^53). Found for an
+  // Interval too, by argument-dependent lookup since Interval derives from
+  // gaol::interval, they made each expression of an Interval and an integer
+  // ambiguous with the operators of Interval with a double declared above
+  // ("ambiguous overload for 'operator*' (operand types are 'int' and
+  // 'codac2::Interval')", as in 2*x or Interval::pi()/2): the integer is an
+  // exact match for GAOL's, the Interval for Codac's. These templates are an
+  // exact match for both operands, and are chosen. They convert n to a double,
+  // as the implicit conversion did before, with GAOL v5 as with the GAOL 4 of
+  // IBEX, which has no such operators (see the end of
+  // codac2_Interval_impl.h).
+
+  /**
+   * \brief Returns \f$[x]+n\f$ with \f$n\in\mathbb{Z}\f$
+   * 
+   * \param x interval value
+   * \param n integer value
+   * \return the addition result
+   */
+  template<IsIntervalIntegerType T>
+  Interval operator+(const Interval& x, T n);
+
+  /**
+   * \brief Returns \f$n+[y]\f$ with \f$n\in\mathbb{Z}\f$
+   * 
+   * \param n integer value
+   * \param y interval value
+   * \return the addition result
+   */
+  template<IsIntervalIntegerType T>
+  Interval operator+(T n, const Interval& y);
+
+  /**
+   * \brief Returns \f$[x]-n\f$ with \f$n\in\mathbb{Z}\f$
+   * 
+   * \param x interval value
+   * \param n integer value
+   * \return the subtraction result
+   */
+  template<IsIntervalIntegerType T>
+  Interval operator-(const Interval& x, T n);
+
+  /**
+   * \brief Returns \f$n-[y]\f$ with \f$n\in\mathbb{Z}\f$
+   * 
+   * \param n integer value
+   * \param y interval value
+   * \return the subtraction result
+   */
+  template<IsIntervalIntegerType T>
+  Interval operator-(T n, const Interval& y);
+
+  /**
+   * \brief Returns \f$[x]\cdot n\f$ with \f$n\in\mathbb{Z}\f$
+   * 
+   * \param x interval value
+   * \param n integer value
+   * \return the multiplication result
+   */
+  template<IsIntervalIntegerType T>
+  Interval operator*(const Interval& x, T n);
+
+  /**
+   * \brief Returns \f$n\cdot[y]\f$ with \f$n\in\mathbb{Z}\f$
+   * 
+   * \param n integer value
+   * \param y interval value
+   * \return the multiplication result
+   */
+  template<IsIntervalIntegerType T>
+  Interval operator*(T n, const Interval& y);
+
+  /**
+   * \brief Returns \f$[x]/n\f$ with \f$n\in\mathbb{Z}\f$
+   * 
+   * \param x interval value
+   * \param n integer value
+   * \return the division result
+   */
+  template<IsIntervalIntegerType T>
+  Interval operator/(const Interval& x, T n);
+
+  /**
+   * \brief Returns \f$n/[y]\f$ with \f$n\in\mathbb{Z}\f$
+   * 
+   * \param n integer value
+   * \param y interval value
+   * \return the division result
+   */
+  template<IsIntervalIntegerType T>
+  Interval operator/(T n, const Interval& y);
+  // The comparisons x < a and x > a of an Interval x with a number a, a
+  // floating-point number or an integer as above. GAOL v5 has operator< and
+  // operator> of a gaol::interval with a double and with an integer
+  // (gaol/core/gaol_interval_core.h), which return a bool. Found by
+  // argument-dependent lookup, they made x < 1. and x > 1 ambiguous with
+  // Interval::operator<(const Interval&) and Interval::operator>(const
+  // Interval&), as for the arithmetic operators above: the number is an exact
+  // match for GAOL's, x for Codac's. These templates are an exact match for
+  // both operands, and are chosen: they compare x with the degenerate interval
+  // [a,a], as the implicit conversion of a to an Interval did before, and
+  // return a BoolInterval. a < x is left to GAOL, as it was with GAOL 4.
+
+  /**
+   * \brief Comparison (strict less-than) between x and the number a
+   * 
+   * \param x interval value
+   * \param a number, compared as the degenerate interval \f$[a,a]\f$
+   * \return interval Boolean result, that of x < Interval(a)
+   */
+  template<typename T>
+    requires std::floating_point<T> || IsIntervalIntegerType<T>
+  BoolInterval operator<(const Interval& x, T a);
+
+  /**
+   * \brief Comparison (strict greater-than) between x and the number a
+   * 
+   * \param x interval value
+   * \param a number, compared as the degenerate interval \f$[a,a]\f$
+   * \return interval Boolean result, that of x > Interval(a)
+   */
+  template<typename T>
+    requires std::floating_point<T> || IsIntervalIntegerType<T>
+  BoolInterval operator>(const Interval& x, T a);
 }
 
 #include "codac2_Interval_impl.h"
