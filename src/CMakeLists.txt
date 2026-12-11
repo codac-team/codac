@@ -24,7 +24,10 @@
 
   set(CODAC_PKG_CONFIG_FILE ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.pc)
 
-  set(CODAC_PKG_CONFIG_CFLAGS "-I\${includedir}/ibex")
+  # GAOL as codac.pc names it (codac_gaol_pkg_config(), in
+  # scripts/CMakeModules/codac_gaol.cmake): "Requires: ibex" and
+  # -I\${includedir}/ibex, for the GAOL of IBEX.
+  codac_gaol_pkg_config(CODAC_PKG_CONFIG_CFLAGS CODAC_PKG_CONFIG_REQUIRES _codac_gaol_pkg_config_libs)
   set(CODAC_PKG_CONFIG_LIBS "-L\${libdir}")
 
   file(GENERATE OUTPUT ${CODAC_PKG_CONFIG_FILE}
@@ -36,7 +39,7 @@
     Description: ${PROJECT_DESCRIPTION}
     Url: ${PROJECT_HOMEPAGE_URL}
     Version: ${PROJECT_VERSION}
-    Requires: ibex
+    Requires: ${CODAC_PKG_CONFIG_REQUIRES}
     Cflags: ${CODAC_PKG_CONFIG_CFLAGS}
     Libs: ${CODAC_PKG_CONFIG_LIBS}
   ")
@@ -48,6 +51,16 @@
 # ==================================
 
   set(CODAC_CMAKE_CONFIG_FILE ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}-config.cmake)
+
+  # The definition of Codac::gaol, written by
+  # scripts/CMakeModules/codac_gaol.cmake, which knows where GAOL came from.
+  codac_gaol_config_snippet(CODAC_GAOL_CONFIG_SNIPPET)
+
+  # The interval arithmetic flags of GAOL, for external projects that do not
+  # link CODAC_LIBRARIES, whose Codac::gaol gives them too: none for the GAOL of
+  # IBEX, whose users get them from the ibex_init_common() they call
+  # (codac_gaol_from_ibex()).
+  set(CODAC_CXX_FLAGS ${CODAC_INTERVAL_CXX_FLAGS})
 
   file(WRITE ${CODAC_CMAKE_CONFIG_FILE}
              "# Try to find Codac
@@ -69,14 +82,22 @@
     find_library(CODAC_UNSUPPORTED_LIBRARY NAMES ${PROJECT_NAME}-unsupported
                  PATH_SUFFIXES lib)
 
-    find_package(IBEX REQUIRED)
-
+${CODAC_GAOL_CONFIG_SNIPPET}
     set(CODAC_VERSION ${PROJECT_VERSION})
-    set(CODAC_LIBRARIES \${CODAC_CORE_LIBRARY} \${CODAC_GRAPHICS_LIBRARY} \${CODAC_UNSUPPORTED_LIBRARY} Ibex::ibex)
+    set(CODAC_LIBRARIES \${CODAC_CORE_LIBRARY} \${CODAC_GRAPHICS_LIBRARY} \${CODAC_UNSUPPORTED_LIBRARY} Codac::gaol Threads::Threads)
     set(CODAC_INCLUDE_DIRS \${CODAC_CORE_INCLUDE_DIR}/../ \${CODAC_EIGEN_INCLUDE_DIR} \${CODAC_CORE_INCLUDE_DIR} \${CODAC_GRAPHICS_INCLUDE_DIR} \${CODAC_UNSUPPORTED_INCLUDE_DIR})
 
     set(CODAC_C_FLAGS \"\")
-    set(CODAC_CXX_FLAGS \"\")
+    set(CODAC_CXX_FLAGS \"${CODAC_CXX_FLAGS}\")
+
+    # codac-core links PUBLIC against Threads::Threads (see src/core/CMakeLists.txt),
+    # e.g. for peibos/threading code. That requirement doesn't come back through
+    # find_library() above (a plain path has no transitive usage requirements),
+    # so it has to be re-declared here -- otherwise any downstream target that
+    # actually pulls in that code (such as the 11_peibos example) fails to link
+    # with an undefined reference to pthread_create.
+    set(THREADS_PREFER_PTHREAD_FLAG ON)
+    find_package(Threads REQUIRED)
   ")
 
   if(WITH_PYTHON)
@@ -113,7 +134,7 @@
   endif()
 
   file(APPEND ${CODAC_CMAKE_CONFIG_FILE} "
-    set(CODAC_LIBRARIES \${CODAC_LIBRARIES} \${CODAC_GRAPHICS_LIBRARY} \${CODAC_CORE_LIBRARY})
+    set(CODAC_LIBRARIES \${CODAC_LIBRARIES} \${CODAC_GRAPHICS_LIBRARY} \${CODAC_CORE_LIBRARY} Codac::gaol Threads::Threads)
     ")
 
 
