@@ -636,4 +636,73 @@ namespace codac2
   {
     return gaol::next_float(x);
   }
+
+  // The operators with an integer (declared at the end of codac2_Interval.h):
+  // n converted to a double, as the implicit conversion did before they were
+  // declared, and the operator with a double above.
+
+  template<IsIntervalIntegerType T>
+  inline Interval operator+(const Interval& x, T n)
+  {
+    return x + static_cast<double>(n);
+  }
+
+  template<IsIntervalIntegerType T>
+  inline Interval operator+(T n, const Interval& y)
+  {
+    return static_cast<double>(n) + y;
+  }
+
+  template<IsIntervalIntegerType T>
+  inline Interval operator-(const Interval& x, T n)
+  {
+    return x - static_cast<double>(n);
+  }
+
+  template<IsIntervalIntegerType T>
+  inline Interval operator-(T n, const Interval& y)
+  {
+    return static_cast<double>(n) - y;
+  }
+
+  template<IsIntervalIntegerType T>
+  inline Interval operator*(const Interval& x, T n)
+  {
+    return x * static_cast<double>(n);
+  }
+
+  template<IsIntervalIntegerType T>
+  inline Interval operator*(T n, const Interval& y)
+  {
+    return static_cast<double>(n) * y;
+  }
+
+  template<IsIntervalIntegerType T>
+  inline Interval operator/(const Interval& x, T n)
+  {
+    return x / static_cast<double>(n);
+  }
+
+  template<IsIntervalIntegerType T>
+  inline Interval operator/(T n, const Interval& y)
+  {
+    return static_cast<double>(n) / y;
+  }
+
+  // The comparisons with a number (declared at the end of codac2_Interval.h),
+  // the same with any GAOL: Codac's, with the degenerate interval of a.
+
+  template<typename T>
+    requires std::floating_point<T> || IsIntervalIntegerType<T>
+  inline BoolInterval operator<(const Interval& x, T a)
+  {
+    return x < Interval(a);
+  }
+
+  template<typename T>
+    requires std::floating_point<T> || IsIntervalIntegerType<T>
+  inline BoolInterval operator>(const Interval& x, T a)
+  {
+    return x > Interval(a);
+  }
 }
