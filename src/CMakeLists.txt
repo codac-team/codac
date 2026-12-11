@@ -25,8 +25,10 @@
   set(CODAC_PKG_CONFIG_FILE ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.pc)
 
   # GAOL as codac.pc names it (codac_gaol_pkg_config(), in
-  # scripts/CMakeModules/codac_gaol.cmake): the Cflags and Libs of the gaol.pc
-  # of the GAOL v5 Codac downloads and installs with itself; "Requires: ibex"
+  # scripts/CMakeModules/codac_gaol.cmake): "Requires: gaol >= " followed by
+  # CODAC_GAOL_MIN_VERSION for a GAOL v5 found on this machine, whose gaol.pc
+  # carries the flags of interval arithmetic; the Cflags and Libs of its gaol.pc
+  # for the GAOL v5 Codac downloads and installs with itself; "Requires: ibex"
   # and -I\${includedir}/ibex, as before GAOL v5, with WITH_IBEX.
   codac_gaol_pkg_config(CODAC_PKG_CONFIG_CFLAGS CODAC_PKG_CONFIG_REQUIRES _codac_gaol_pkg_config_libs)
   set(CODAC_PKG_CONFIG_LIBS "-L\${libdir}")

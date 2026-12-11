@@ -21,12 +21,26 @@
 # mode to nearest, or to contract it, and a bound computed that way no longer
 # encloses anything), and with the flags of the instructions libgaol was compiled
 # with (-mfma). Which flags is GAOL's to say, and codac_gaol_find() takes them
-# from the GAOL it builds: GAOL is downloaded from the master branch of
-# https://github.com/Jordan08/GAOL and built as a part of Codac (FetchContent),
-# its version checked to be CODAC_GAOL_MIN_VERSION or later, and installed with
-# Codac (codac_gaol_fetch()).
+# from the GAOL it finds or builds, in this order:
 #
-# GAOL then becomes Codac::gaol, the imported target the Codac libraries link
+#  1. the CMake package of GAOL v5, find_package(gaol ${CODAC_GAOL_MIN_VERSION}
+#     CONFIG): gaol::gaol carries the include directory and the flags (PUBLIC);
+#  2. pkg-config, for a GAOL v5 installed without its CMake package (by its
+#     autotools or meson build): the Cflags of its gaol.pc carry the flags, its
+#     Libs libgaol (FindGAOL.cmake);
+#  3. when neither is found, or with ENABLE_FIND_PACKAGE_GAOL OFF, GAOL is
+#     downloaded from the master branch of https://github.com/Jordan08/GAOL and
+#     built as a part of Codac (FetchContent), its version checked to be
+#     CODAC_GAOL_MIN_VERSION or later, and installed with Codac
+#     (codac_gaol_fetch()).
+#
+# A GAOL older than CODAC_GAOL_MIN_VERSION found in 1 or 2 is passed over, with
+# a message saying so, and the master branch of GAOL is downloaded in 3.
+# CODAC_GAOL_MIN_VERSION is raised to each new release of GAOL: that is what
+# makes an update of Codac bring the GAOL that goes with it, the GAOL installed
+# from an earlier build being then too old (see CODAC_GAOL_MIN_VERSION below).
+#
+# All three end in Codac::gaol, the imported target the Codac libraries link
 # PUBLIC, and which codac-config.cmake defines again for their users
 # (codac_gaol_config_snippet()).
 #
@@ -58,23 +72,37 @@
 # ----------------------
 # IBEX extracts GAOL and mathlib from archives kept in its own repository, and
 # builds them as a part of itself (add_subdirectory()), installing them in
-# include/ibex/3rd and lib/ibex/3rd. Here GAOL is downloaded from its
-# repository and built as a part of Codac by FetchContent, with the CMake build
-# of GAOL v5, which supports it, and installed in the standard directories
-# (include/gaol, lib, lib/cmake/gaol), where codac-config.cmake, or another
-# project, finds it with find_package(gaol). The other differences are
-# explained where they occur.
+# include/ibex/3rd and lib/ibex/3rd. Here GAOL is found on the machine, or
+# downloaded from its repository and built as a part of Codac by FetchContent,
+# with the CMake build of GAOL v5, which supports it, and installed in the
+# standard directories (include/gaol, lib, lib/cmake/gaol), where a later build
+# of Codac, or of another project, finds it with find_package(gaol). The other
+# differences are explained where they occur.
 
 
 ################################################################################
 # CODAC_GAOL_MIN_VERSION
 ################################################################################
 #
-# The version of GAOL this Codac asks for, of the GAOL downloaded, and again by
-# codac-config.cmake for the users of the installed Codac.
+# The version of GAOL this Codac asks for, of the GAOL found (find_package(),
+# gaol.pc), of the GAOL downloaded, and again by codac-config.cmake and codac.pc
+# for the users of the installed Codac.
 #
-# The latest release of GAOL, of which the master branch of GAOL is a later
-# state. When GAOL publishes a release, CODAC_GAOL_MIN_VERSION is raised to it
+# The latest release of GAOL, raised to each new one, because an installed
+# GAOL is never updated by Codac:
+#  - the GAOL downloaded is installed with Codac (codac_gaol_fetch()), in
+#    CMAKE_INSTALL_PREFIX, where find_package() looks by default. From the
+#    configuration that follows the installation on, in the same build directory
+#    (gaol_DIR, left NOTFOUND in the cache by the first configuration, makes
+#    find_package() search again) as in a new one, that copy is found in 1 and
+#    nothing is downloaded any more: the fixes later pushed to the master branch
+#    of GAOL would never reach that build of Codac;
+#  - a GAOL installed by other means (a package of a distribution, a build of
+#    GAOL apart) is found the same way.
+# An update of Codac that raises CODAC_GAOL_MIN_VERSION makes such a GAOL too
+# old: it is passed over at the next configuration, in the same build directory
+# too, and the master branch of GAOL is downloaded, built and installed in its
+# place. When GAOL publishes a release, CODAC_GAOL_MIN_VERSION is raised to it
 # here (the other files name the variable, not its value).
 #
 # Below the latest release:
@@ -157,10 +185,10 @@ endfunction()
 # its alias gaol::gaol, and the installation of GAOL with Codac, in the standard
 # directories (include/gaol, lib/libgaol.a or gaol.lib, lib/cmake/gaol and
 # lib/pkgconfig/gaol.pc), since the Codac libraries are of no use without it.
-# Installed there, it is found by find_package(gaol), by codac-config.cmake for
-# the users of the installed Codac, or by another project. Being the standard
-# directories, they are also those of a GAOL installed in the same prefix by
-# other means, a GAOL 4 among them, which the installation of Codac overwrites.
+# Installed there, it is found by find_package(gaol) at a later configuration,
+# of Codac or of another project. Being the standard directories, they are
+# also those of a GAOL installed in the same prefix by other means, a GAOL 4
+# among them, which the installation of Codac overwrites.
 #
 # Built as a part of Codac rather than as a project of its own (Codac used to
 # configure, build and install GAOL apart while it was configured): the CMake
@@ -253,33 +281,81 @@ endfunction()
 # codac_gaol_find()
 ################################################################################
 #
-# Downloads GAOL v5 and builds it with Codac (codac_gaol_fetch()), and defines
-# Codac::gaol, the imported target through which the Codac libraries, and the
-# targets linking them, get GAOL's include directories, flags and library. Sets
-# in the caller's scope:
+# Finds GAOL v5 in the order given at the top of this file, or downloads it,
+# and defines Codac::gaol, the imported target through which the Codac
+# libraries, and the targets linking them, get GAOL's include directories,
+# flags and library. Sets in the caller's scope:
 #
-#   CODAC_GAOL_FROM           "fetched"
+#   CODAC_GAOL_FROM           "package", "pkg-config" or "fetched"
 #   CODAC_GAOL_BINARY_DIR     the build directory of the GAOL fetched
 #   CODAC_INTERVAL_CXX_FLAGS  the flags Codac::gaol gives (codac_gaol_flags())
 #   GAOL_VERSION
 #
-# An INTERFACE library rather than GAOL's own target: CODAC_LIBRARIES names it,
-# and codac-config.cmake defines it again (codac_gaol_config_snippet()), which
-# it could not do under the name gaol::gaol without clashing with a
-# find_package(gaol) of the consumer.
+# An INTERFACE library rather than GAOL's own target, whatever provided GAOL:
+# CODAC_LIBRARIES names it, and codac-config.cmake defines it again
+# (codac_gaol_config_snippet()), which it could not do under the name gaol::gaol
+# without clashing with a find_package(gaol) of the consumer.
 function(codac_gaol_find)
 
-  codac_gaol_fetch()
+  set(_from "")
+  set(_version "")
+  set(_binary_dir "")
+
+  if(ENABLE_FIND_PACKAGE_GAOL)
+
+    # 1. The CMake package of GAOL (gaol_DIR, or CMAKE_PREFIX_PATH), version
+    # CODAC_GAOL_MIN_VERSION asked. The version is checked by the package's
+    # gaolConfigVersion.cmake (SameMajorVersion) before the package is loaded: a
+    # GAOL older than CODAC_GAOL_MIN_VERSION, a GAOL 4 among them, is refused
+    # without defining its targets, and so is a GAOL installed by an earlier
+    # build of Codac once an update of Codac has raised CODAC_GAOL_MIN_VERSION:
+    # the master branch of GAOL is then downloaded in 3. Loaded,
+    # the gaol::gaol of such a GAOL would clash with the alias gaol::gaol of the
+    # GAOL v5 downloaded next, and CMake would stop ("add_library cannot create
+    # ALIAS target "gaol::gaol" because another target with the same name
+    # already exists").
+    find_package(gaol ${CODAC_GAOL_MIN_VERSION} CONFIG QUIET)
+    if(gaol_FOUND)
+      set(_from package)
+      set(_version "${gaol_VERSION}")
+      message(STATUS "Found GAOL ${gaol_VERSION}, CMake package in ${gaol_DIR}")
+    elseif(gaol_CONSIDERED_VERSIONS)
+      message(STATUS "Found GAOL ${gaol_CONSIDERED_VERSIONS} (CMake package ${gaol_CONSIDERED_CONFIGS}), "
+                     "older than ${CODAC_GAOL_MIN_VERSION}: not used")
+    endif()
+
+    # 2. pkg-config (PKG_CONFIG_PATH, or CMAKE_PREFIX_PATH), see FindGAOL.cmake
+    if(NOT _from)
+      find_package(GAOL MODULE QUIET)
+      if(GAOL_FOUND)
+        set(_from pkg-config)
+        set(_version "${GAOL_VERSION}")
+        message(STATUS "Found GAOL ${GAOL_VERSION}, gaol.pc in ${GAOL_PC_PREFIX}, used with the flags of its Cflags")
+      endif()
+    endif()
+  endif()
+
+  # 3. Downloaded and built with Codac
+  if(NOT _from)
+    codac_gaol_fetch()
+    set(_from fetched)
+    set(_version "${GAOL_VERSION}")
+    set(_binary_dir "${CODAC_GAOL_BINARY_DIR}")
+  endif()
 
   add_library(Codac::gaol INTERFACE IMPORTED)
-  set_target_properties(Codac::gaol PROPERTIES INTERFACE_LINK_LIBRARIES gaol::gaol)
+  if(_from STREQUAL "pkg-config")
+    set_target_properties(Codac::gaol PROPERTIES INTERFACE_LINK_LIBRARIES PkgConfig::CODAC_GAOL_PC)
+  else()
+    set_target_properties(Codac::gaol PROPERTIES INTERFACE_LINK_LIBRARIES gaol::gaol)
+  endif()
 
   codac_gaol_flags(Codac::gaol _flags)
 
-  set(CODAC_GAOL_FROM fetched PARENT_SCOPE)
-  set(CODAC_GAOL_BINARY_DIR "${CODAC_GAOL_BINARY_DIR}" PARENT_SCOPE)
+  set(CODAC_GAOL_FROM "${_from}" PARENT_SCOPE)
+  set(CODAC_GAOL_BINARY_DIR "${_binary_dir}" PARENT_SCOPE)
   set(CODAC_INTERVAL_CXX_FLAGS ${_flags} PARENT_SCOPE)
-  set(GAOL_VERSION "${GAOL_VERSION}" PARENT_SCOPE)
+  set(GAOL_VERSION "${_version}" PARENT_SCOPE)
 endfunction()
 
 
@@ -384,6 +460,9 @@ endfunction()
 #
 #  - for the GAOL of IBEX (WITH_IBEX): "Requires: ibex" and
 #    -I${includedir}/ibex, as codac.pc said before GAOL v5;
+#  - for a GAOL v5 found by its CMake package or its gaol.pc: "Requires: gaol
+#    >= CODAC_GAOL_MIN_VERSION", whose gaol.pc gives the flags of interval
+#    arithmetic and libgaol;
 #  - for the GAOL v5 downloaded and installed with Codac: the Cflags and Libs of
 #    the gaol.pc its build wrote, copied into those of codac.pc. GAOL installs
 #    its gaol.pc in lib/pkgconfig, and codac.pc goes to share/pkgconfig: a
@@ -415,6 +494,8 @@ function(codac_gaol_pkg_config cflags_var requires_var libs_var)
       # Without the -L${libdir} that the Libs of codac.pc start with already
       string(REGEX REPLACE "^-L\\$\\{libdir\\}[ ]*" "" _libs "${_libs}")
     endif()
+  else()
+    set(_requires "gaol >= ${CODAC_GAOL_MIN_VERSION}")
   endif()
 
   set(${cflags_var} "${_cflags}" PARENT_SCOPE)
@@ -439,6 +520,10 @@ endfunction()
 #    compiled against the GAOL of the program that includes them, which has to
 #    be the one libgaol was compiled from, and a package search path of the
 #    consumer could lead to another.
+#  - A GAOL v5 found by its CMake package, where it was found, before the usual
+#    search, version CODAC_GAOL_MIN_VERSION asked as when Codac was built.
+#  - A GAOL v5 found by pkg-config is named by what its gaol.pc gave: the
+#    include directories, the flags, the library files and the link options.
 #  - The GAOL of IBEX (WITH_IBEX), by find_package(IBEX), as codac-config.cmake
 #    did before GAOL v5, where IBEX was found.
 function(codac_gaol_config_snippet outvar)
@@ -452,6 +537,22 @@ function(codac_gaol_config_snippet outvar)
     find_package(gaol ${CODAC_GAOL_MIN_VERSION} CONFIG REQUIRED NO_DEFAULT_PATH
                  PATHS \"\${_codac_prefix}/${CMAKE_INSTALL_LIBDIR}/cmake/gaol\")")
     set(_properties "INTERFACE_LINK_LIBRARIES gaol::gaol")
+  elseif(CODAC_GAOL_FROM STREQUAL "package")
+    set(_find "find_package(gaol ${CODAC_GAOL_MIN_VERSION} CONFIG REQUIRED HINTS \"${gaol_DIR}\")")
+    set(_properties "INTERFACE_LINK_LIBRARIES gaol::gaol")
+  else()
+    set(_find "")
+    set(_properties "")
+    foreach(_property INTERFACE_INCLUDE_DIRECTORIES INTERFACE_COMPILE_OPTIONS
+                      INTERFACE_LINK_LIBRARIES INTERFACE_LINK_OPTIONS)
+      get_target_property(_value PkgConfig::CODAC_GAOL_PC ${_property})
+      if(_value)
+        if(_properties)
+          string(APPEND _properties "\n                            ")
+        endif()
+        string(APPEND _properties "${_property} \"${_value}\"")
+      endif()
+    endforeach()
   endif()
 
   set(${outvar} "

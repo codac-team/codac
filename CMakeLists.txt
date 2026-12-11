@@ -14,8 +14,8 @@
 
   # C as well as C++: the codac sources are all C++, but GAOL v5 compiles the
   # elementary functions of CORE-MATH, which are C, into libgaol, and Codac
-  # builds GAOL as a part of itself (FetchContent, see
-  # scripts/CMakeModules/codac_gaol.cmake). CMake wants a language enabled
+  # builds GAOL as a part of itself when no GAOL v5 is installed (FetchContent,
+  # see scripts/CMakeModules/codac_gaol.cmake). CMake wants a language enabled
   # in the highest directory common to the targets that use it, directly or
   # through what they link (see enable_language()): the Codac libraries link
   # libgaol, so C is enabled here rather than by the project() of GAOL, in its
@@ -161,16 +161,19 @@
 
   else()
 
-    # GAOL v5, downloaded and built, as the imported target Codac::gaol:
+    # GAOL v5, found or downloaded and built, as the imported target Codac::gaol:
     # its include directories, its library, and the flags floating-point
     # rounding depends on, which ibex_init_common() used to put on the command
     # line -- without -frounding-math and its companions, the compiler is free
     # to constant-fold in the wrong rounding mode, and an interval is no longer
     # a bound -- with those of the instructions libgaol is compiled with
     # (-mfma). They are GAOL's to say: codac_gaol_find() takes them from the
-    # GAOL it builds. The Codac libraries link Codac::gaol PUBLIC, so that every
-    # target linking them is compiled with those flags -- the tests, the
-    # examples and the Python bindings included.
+    # CMake package of GAOL, from its gaol.pc, or from the GAOL it builds. The
+    # Codac libraries link Codac::gaol PUBLIC, so that every target linking them
+    # is compiled with those flags -- the tests, the examples and the Python
+    # bindings included. ENABLE_FIND_PACKAGE_GAOL OFF downloads GAOL even when
+    # one is installed.
+    option(ENABLE_FIND_PACKAGE_GAOL "Look for an installed GAOL v5 before downloading it" ON)
     codac_gaol_find()
 
     # The flags of ibex_init_common() that are not those of interval
