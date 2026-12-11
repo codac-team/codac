@@ -955,7 +955,7 @@ namespace codac2
   // exact match for GAOL's, the Interval for Codac's. These templates are an
   // exact match for both operands, and are chosen. They convert n to a double,
   // as the implicit conversion did before, with GAOL v5 as with the GAOL 4 of
-  // IBEX, which has no such operators (see the end of
+  // IBEX (WITH_IBEX), which has no such operators (see the end of
   // codac2_Interval_impl.h).
 
   /**

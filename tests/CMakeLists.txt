@@ -113,7 +113,7 @@ list(APPEND SRC_TESTS # listing files without extension
   core/tools/codac2_tests_serialization
   core/tools/codac2_tests_transformations
   core/tools/codac2_tests_trunc
-  core/tools/ibex/codac2_tests_ibex
+  # core/tools/ibex/codac2_tests_ibex is added below, with WITH_IBEX only
   ../doc/manual/manual/tools/src
   
   core/trajectory/codac2_tests_AnalyticTraj
@@ -155,6 +155,17 @@ if (WITH_CAPD)
     ../doc/manual/manual/extensions/capd/src
   )
   set(CODAC_LIBRARIES ${CODAC_LIBRARIES} ${PROJECT_NAME}-capd capd::capd)
+endif()
+
+# Test of the conversions between Codac and IBEX, with WITH_IBEX only (see the
+# top-level CMakeLists.txt): it includes the headers of IBEX, which Codac is
+# not built with otherwise (the conversions it tests are only compiled when a
+# program includes IBEX before them). IBEX comes with the Codac libraries,
+# through Codac::gaol.
+if (WITH_IBEX)
+  list(APPEND SRC_TESTS
+    core/tools/ibex/codac2_tests_ibex
+  )
 endif()
 
 # IBEX test

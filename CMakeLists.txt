@@ -12,7 +12,15 @@
   #set(CMAKE_C_COMPILER "gcc-7")
   #set(CMAKE_CXX_COMPILER "/usr/bin/g++-7")
 
-  project(codac VERSION ${VERSION} LANGUAGES CXX)
+  # C as well as C++: the codac sources are all C++, but GAOL v5 compiles the
+  # elementary functions of CORE-MATH, which are C, into libgaol, and Codac
+  # builds GAOL as a part of itself (FetchContent, see
+  # scripts/CMakeModules/codac_gaol.cmake). CMake wants a language enabled
+  # in the highest directory common to the targets that use it, directly or
+  # through what they link (see enable_language()): the Codac libraries link
+  # libgaol, so C is enabled here rather than by the project() of GAOL, in its
+  # subdirectory.
+  project(codac VERSION ${VERSION} LANGUAGES C CXX)
 
   if(NOT VERSION_ID)
     set(PROJECT_VERSION_FULL ${PROJECT_VERSION})
@@ -119,19 +127,68 @@
 
 
 ################################################################################
-# Looking for IBEX
+# Looking for GAOL
 ################################################################################
 
-  # GAOL, the interval arithmetic library codac2::Interval is built upon, comes
-  # with IBEX, which bundles a GAOL 4 (and mathlib, with which GAOL 4 computes
-  # its elementary functions): that is all Codac needs IBEX for. The Codac
-  # libraries link it through the imported target Codac::gaol, which names
-  # Ibex::ibex (scripts/CMakeModules/codac_gaol.cmake).
+  # GAOL is the interval arithmetic library codac2::Interval is built upon.
+  # Codac used to reach it through IBEX, which bundles a GAOL 4 (and mathlib,
+  # with which GAOL 4 computes its elementary functions), and that was all Codac
+  # needed IBEX for. It is now built on GAOL v5, Jordan Ninin's continuation of
+  # GAOL (https://github.com/Jordan08/GAOL), which Codac obtains itself
+  # (scripts/CMakeModules/codac_gaol.cmake, which also says what comes from IBEX
+  # in doing so and who wrote it). Codac still calls it through the guards it
+  # had around GAOL 4 (src/core/domains/interval/codac2_Interval_impl.h).
   include(codac_gaol)
-  find_package(IBEX REQUIRED)
-  ibex_init_common() # IBEX should have installed this function
-  message(STATUS "Found IBEX version ${IBEX_VERSION}")
-  codac_gaol_from_ibex()
+
+  # WITH_IBEX, a developer option, gives back the build Codac had before GAOL
+  # v5: IBEX, found by find_package(IBEX) and set up by ibex_init_common(), and
+  # the GAOL 4 it bundles. It is there to
+  # tell whether a wrong result comes from GAOL v5: a program built both ways
+  # should compute enclosures of the same values. Nothing of IBEX is looked
+  # for, built or installed without it.
+  option(WITH_IBEX "Build Codac on IBEX and its GAOL 4, as before GAOL v5 (developer option)" OFF)
+
+  if(WITH_IBEX)
+
+    # As before GAOL v5, the users of the installed Codac included: they get
+    # the flags of ibex_init_common() from the ibex_init_common() they call
+    # (codac_gaol_from_ibex()).
+    find_package(IBEX REQUIRED)
+    ibex_init_common() # IBEX should have installed this function
+    message(STATUS "Found IBEX version ${IBEX_VERSION}")
+    codac_gaol_from_ibex()
+    set(CODAC_PORTABILITY_CXX_FLAGS "")
+
+  else()
+
+    # GAOL v5, downloaded and built, as the imported target Codac::gaol:
+    # its include directories, its library, and the flags floating-point
+    # rounding depends on, which ibex_init_common() used to put on the command
+    # line -- without -frounding-math and its companions, the compiler is free
+    # to constant-fold in the wrong rounding mode, and an interval is no longer
+    # a bound -- with those of the instructions libgaol is compiled with
+    # (-mfma). They are GAOL's to say: codac_gaol_find() takes them from the
+    # GAOL it builds. The Codac libraries link Codac::gaol PUBLIC, so that every
+    # target linking them is compiled with those flags -- the tests, the
+    # examples and the Python bindings included.
+    codac_gaol_find()
+
+    # The flags of ibex_init_common() that are not those of interval
+    # arithmetic, where ibex_init_common() put them, in CMAKE_CXX_FLAGS, so that
+    # every target is compiled with them; handed over to consumers with the
+    # others. After codac_gaol_find(): a GAOL built with Codac is not compiled
+    # with them.
+    codac_gaol_portability_flags(CODAC_PORTABILITY_CXX_FLAGS)
+    string(REPLACE ";" " " _codac_portability_cxx_flags "${CODAC_PORTABILITY_CXX_FLAGS}")
+    string(APPEND CMAKE_CXX_FLAGS " ${_codac_portability_cxx_flags}")
+
+    # Consumers need those flags as much as this build does: they are handed
+    # over through CODAC_CXX_FLAGS in codac-config.cmake, and through codac.pc
+    # (see src/CMakeLists.txt).
+    string(REPLACE ";" " " _codac_interval_cxx_flags "${CODAC_INTERVAL_CXX_FLAGS}")
+    message(STATUS "Interval arithmetic flags of Codac::gaol, for the users of Codac: ${_codac_interval_cxx_flags}")
+
+  endif()
 
 
 ################################################################################

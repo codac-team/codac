@@ -13,9 +13,7 @@
   # In case you installed Codac in a local directory, you need 
   # to specify its path with the CMAKE_PREFIX_PATH option.
   # set(CMAKE_PREFIX_PATH "~/codac/build_install")
-  # ../ibex as well: codac-config.cmake looks for IBEX, which the standalone
-  # package of Codac (codac_standalone) puts next to ../codac.
-  set(CMAKE_PREFIX_PATH "../codac" "../ibex")
+  set(CMAKE_PREFIX_PATH "../codac")
 
   find_package(CODAC REQUIRED)
   message(STATUS "Found Codac version ${CODAC_VERSION}")
