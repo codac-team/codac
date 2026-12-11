@@ -35,5 +35,4 @@
     ${CODAC_LIBRARIES}
     ${CODAC_CAPD_LIBRARY}
     capd::capd
-    Ibex::ibex
   )
