@@ -81,7 +81,11 @@ class TestCtcLohner(unittest.TestCase):
 
     expected_0 = IntervalVector([exp(-t_lb),exp(t_lb)])
     self.assertTrue(tube(0.).is_superset(expected_0)) # legacy test
-    self.assertTrue(Approx(tube(0.),1e-5) == IntervalVector([[0.999999, 1.00001], [0.999999, 1.00001]])) # new test
+    # At t=0 the tube holds the initial value exp(0) = 1, which GAOL v5 encloses
+    # exactly, by [1,1]. The bounds 0.999999 and 1.00001 written here before do
+    # not fit it with the absolute tolerance of Approx: 1.00001-1 exceeds 1e-5
+    # by 7e-17 in double. See codac2_tests_CtcLohner.cpp.
+    self.assertTrue(Approx(tube(0.),1e-5) == IntervalVector([[1.,1.], [1.,1.]])) # new test
 
     expected_1 = IntervalVector([exp(-t_ub),exp(t_ub)])
     self.assertTrue(tube(1.).is_superset(expected_1)) # legacy test

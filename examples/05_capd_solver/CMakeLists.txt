@@ -8,16 +8,6 @@ project(codac_example LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Adding IBEX
-
-# In case you installed IBEX in a local directory, you need 
-# to specify its path with the CMAKE_PREFIX_PATH option.
-# set(CMAKE_PREFIX_PATH "~/ibex-lib/build_install")
-
-find_package(IBEX REQUIRED)
-ibex_init_common() # IBEX should have installed this function
-message(STATUS "Found IBEX version ${IBEX_VERSION}")
-
 # Adding Codac
 
 # In case you installed Codac in a local directory, you need 
@@ -26,6 +16,10 @@ message(STATUS "Found IBEX version ${IBEX_VERSION}")
 
 find_package(CODAC REQUIRED)
 message(STATUS "Found Codac version ${CODAC_VERSION}")
+
+# Initializating Ibex
+
+ibex_init_common()
 
 # Compilation
 
@@ -41,5 +35,4 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   ${CODAC_LIBRARIES}
   ${CODAC_CAPD_LIBRARY}
   capd::capd
-  Ibex::ibex
 )
